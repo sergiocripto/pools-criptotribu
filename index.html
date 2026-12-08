@@ -444,41 +444,70 @@ async function preciosPorMint(mints){
 const RPC_SOLANA = "https://solana-rpc.publicnode.com";
 const BILLETERA_PHANTOM = "EWgXmKS4WorofDPFnmahqe7CGK9HpJLdpJgw2XxoiU9s";
 
+/* Las posiciones de Orca, por dirección. Leerlas así no necesita un RPC
+   indexado: vale cualquiera gratuito. Si abres una posición nueva hay que
+   añadirla aquí — o poner una clave de Helius abajo y se descubren solas. */
+const POSICIONES_ORCA = [{"pos": "2QHQjL36s2vqfnay7JysQLiXmojL6q7STpujPtgSU7CV", "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", "par": "SOL/USDC"}, {"pos": "3jJRqtuKRD8CSVWkenEggfhrvadmboVTN16ni4VgvgnM", "pool": "8WBrLo9BYua1ossguSduf7B59yAGLD38MREgM1sdMrJ4", "par": "AMZNx/USDC"}, {"pos": "5XiVvtKmYXeS37TG5yjn8UQyQF2a8nihBfnUwqHxcZeh", "pool": "2xF9iz2aNXKE8TYDsZBtWi8777XMF1ZZRFd6gAqNWSd4", "par": "BRK.Bx/USDC"}];
+const CLAVE_HELIUS = "";   // opcional: "https://mainnet.helius-rpc.com/?api-key=..."
+
 const CG_POR_MINT = {
  "so11111111111111111111111111111111111111112":"SOL",
  "epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v":"USDC",
 };
 
 async function vivoSolana(){
+ const url = CLAVE_HELIUS || RPC_SOLANA;
+ const rpc = async (m,p) => {
+   const x = await fetch(url,{method:"POST",headers:{"content-type":"application/json"},
+     body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});
+   const j = await x.json(); if(j.error) throw new Error(j.error.message); return j.result;
+ };
  try{
-  const pos = await posicionesOrca(BILLETERA_PHANTOM, RPC_SOLANA);
-  if(!pos.length) return 0;
-  const mints=[...new Set(pos.flatMap(p=>[p.mintA,p.mintB]))];
-  const px = await preciosPorMint(mints);
+  const dirs = POSICIONES_ORCA.map(p=>p.pos);
+  const ctas = (await rpc("getMultipleAccounts",[dirs,{encoding:"base64"}])).value;
+  const pools = [...new Set(POSICIONES_ORCA.map(p=>p.pool))];
+  const cpool = (await rpc("getMultipleAccounts",[pools,{encoding:"base64"}])).value;
+  const dp = {};
+  pools.forEach((dir,i)=>{ const v=cpool[i]; if(!v) return;
+   const b=Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0));
+   dp[dir]={raiz:leU(b,65,16),tick:leI32(b,81),
+            mintA:bytesAB58(b.slice(101,133)),mintB:bytesAB58(b.slice(181,213))}; });
+  const toks=[...new Set(Object.values(dp).flatMap(p=>[p.mintA,p.mintB]))];
+  const ctok=(await rpc("getMultipleAccounts",[toks,{encoding:"jsonParsed"}])).value;
+  const dec={}; toks.forEach((t,i)=>{dec[t]=ctok[i]?.data?.parsed?.info?.decimals ?? 9;});
+  const px = await preciosPorMint(toks);
+
   let n=0;
-  pos.forEach(p=>{
-   const pa=px[p.mintA.toLowerCase()]||0, pb=px[p.mintB.toLowerCase()]||0;
-   const valor = p.cantidadA*pa + p.cantidadB*pb;
-   const fees  = p.comisionA*pa + p.comisionB*pb;
-   // enlazamos con la tarjeta por dirección de pool
-   const d = CFG.det.find(x => x.poolAddr === p.pool) ||
-             CFG.det.find(x => x.cartera==="Phantom" && !x.enlazada && x.valor>0);
-   if(!d) return;
-   d.enlazada=true; d.valor=valor; d.fpen=fees;
-   d.estado = p.dentroDeRango ? "IN_RANGE" : "OUT_RANGE";
-   d.pmin=p.precioBajo; d.pmax=p.precioAlto; d.pnow=p.precioAhora;
-   d.cur=[{s:CG_POR_MINT[p.mintA.toLowerCase()]||p.mintA.slice(0,4),q:p.cantidadA,v:p.cantidadA*pa},
-          {s:CG_POR_MINT[p.mintB.toLowerCase()]||p.mintB.slice(0,4),q:p.cantidadB,v:p.cantidadB*pb}];
+  POSICIONES_ORCA.forEach((meta,i)=>{
+   const v=ctas[i]; if(!v) return;
+   const b=Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0));
+   const L=leU(b,72,16), tl=leI32(b,88), tu=leI32(b,92);
+   const fa=leU(b,112,8), fb=leU(b,136,8);
+   const w=dp[meta.pool]; if(!w) return;
+   const sa=raizDeTick(tl), sb=raizDeTick(tu);
+   const [qa,qb]=cantidades(L,w.raiz,sa,sb);
+   const dA=dec[w.mintA], dB=dec[w.mintB];
+   const cA=Number(qa)/10**dA, cB=Number(qb)/10**dB;
+   const pa=px[w.mintA.toLowerCase()]||0, pb=px[w.mintB.toLowerCase()]||0;
+   const d=CFG.det.find(x=>x.cartera==="Phantom" && x.par===meta.par); if(!d) return;
+   d.valor=cA*pa+cB*pb;
+   d.fpen=(Number(fa)/10**dA)*pa+(Number(fb)/10**dB)*pb;
+   d.estado = (tl<=w.tick && w.tick<=tu) ? "IN_RANGE" : "OUT_RANGE";
+   const esc=Math.pow(10,dA-dB);
+   d.pmin=Math.pow(1.0001,tl)*esc; d.pmax=Math.pow(1.0001,tu)*esc;
+   d.pnow=Math.pow(1.0001,w.tick)*esc;
+   d.cur=[{s:CG_POR_MINT[w.mintA.toLowerCase()]||meta.par.split("/")[0],q:cA,v:cA*pa},
+          {s:CG_POR_MINT[w.mintB.toLowerCase()]||meta.par.split("/")[1],q:cB,v:cB*pb}];
    n++;
   });
   return n;
- }catch(e){ console.warn("Solana en vivo:", e.message); return 0; }
+ }catch(e){ console.warn("Solana en vivo:",e.message); return 0; }
 }
 
 (async function(){
  const n = await vivoSolana();
  if(n){ hero(); abiertas();
-  $("sello").innerHTML = `<i></i>En vivo desde la cadena · ${new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}`;
+  $("sello").innerHTML = `<i></i>En vivo · Solana leída de la cadena · ${new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}`;
  }
  setInterval(async()=>{ if(document.hidden) return;
    if(await vivoSolana()){ hero(); abiertas(); } }, 3600000);
