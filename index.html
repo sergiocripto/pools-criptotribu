@@ -588,6 +588,23 @@ async function vivoSolana(){
    d.pnow=precioPool;
    d.cur=[{s:CG_POR_MINT[w.mintA.toLowerCase()]||meta.par.split("/")[0],q:cA,v:cA*pa},
           {s:CG_POR_MINT[w.mintB.toLowerCase()]||meta.par.split("/")[1],q:cB,v:cB*pb}];
+
+   /* Qué tendría si no hubiera hecho nada: las mismas monedas con las que entré,
+      valoradas al precio de ahora. Las cantidades no cambian; el precio sí. */
+   const precioDe = s => s===d.cur[1].s ? pb : pa;
+   d.prov.forEach(t=>{ t.p=precioDe(t.s); t.v=t.q*t.p; });
+   const quieto = d.prov.reduce((a,t)=>a+t.v,0);
+   const ganado = d.valor + d.fpen;
+   d.hodl = ganado - quieto;
+   d.hodlv = quieto;
+   d.pnl  = d.valor - d.dep;
+   d.roi  = (ganado - d.dep) / d.dep * 100;
+   const diasDentro = (Date.now()/1000 - d.t0) / 86400;
+   d.apr = diasDentro > 0.5 ? d.fpen / d.dep / diasDentro * 365 * 100 : 0;
+
+   /* El mismo apunte en el ciclo abierto, que es de donde sale el titular. */
+   const c = C.find(x=>x.abierta && x.cartera==="Phantom" && x.pool===meta.par);
+   if(c){ c.fees=d.fcob+d.fpen; c.pnl=d.pnl; c.hodl=d.hodl; }
    n++;
   });
   return n;
