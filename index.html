@@ -475,7 +475,9 @@ async function vivoSolana(){
   const toks=[...new Set(Object.values(dp).flatMap(p=>[p.mintA,p.mintB]))];
   const ctok=(await rpc("getMultipleAccounts",[toks,{encoding:"jsonParsed"}])).value;
   const dec={}; toks.forEach((t,i)=>{dec[t]=ctok[i]?.data?.parsed?.info?.decimals ?? 9;});
-  const px = await preciosPorMint(toks);
+  // Todas las pools son contra USDC, así que el precio del pool ES el precio en
+  // dólares del otro token. No hace falta ninguna fuente externa.
+  const USDC="epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v";
 
   let n=0;
   POSICIONES_ORCA.forEach((meta,i)=>{
@@ -488,14 +490,17 @@ async function vivoSolana(){
    const [qa,qb]=cantidades(L,w.raiz,sa,sb);
    const dA=dec[w.mintA], dB=dec[w.mintB];
    const cA=Number(qa)/10**dA, cB=Number(qb)/10**dB;
-   const pa=px[w.mintA.toLowerCase()]||0, pb=px[w.mintB.toLowerCase()]||0;
+   const esUSDC = w.mintB.toLowerCase()===USDC;
+   const escala = Math.pow(10, dA-dB);
+   const precioPool = Math.pow(1.0001, w.tick) * escala;
+   const pb = esUSDC ? 1 : 0;
+   const pa = esUSDC ? precioPool : 0;
    const d=CFG.det.find(x=>x.cartera==="Phantom" && x.par===meta.par); if(!d) return;
    d.valor=cA*pa+cB*pb;
    d.fpen=(Number(fa)/10**dA)*pa+(Number(fb)/10**dB)*pb;
    d.estado = (tl<=w.tick && w.tick<=tu) ? "IN_RANGE" : "OUT_RANGE";
-   const esc=Math.pow(10,dA-dB);
-   d.pmin=Math.pow(1.0001,tl)*esc; d.pmax=Math.pow(1.0001,tu)*esc;
-   d.pnow=Math.pow(1.0001,w.tick)*esc;
+   d.pmin=Math.pow(1.0001,tl)*escala; d.pmax=Math.pow(1.0001,tu)*escala;
+   d.pnow=precioPool;
    d.cur=[{s:CG_POR_MINT[w.mintA.toLowerCase()]||meta.par.split("/")[0],q:cA,v:cA*pa},
           {s:CG_POR_MINT[w.mintB.toLowerCase()]||meta.par.split("/")[1],q:cB,v:cB*pb}];
    n++;
