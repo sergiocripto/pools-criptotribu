@@ -521,11 +521,18 @@ async function vivoSolana(){
      body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});
    const j = await x.json(); if(j.error) throw new Error(j.error.message); return j.result;
  };
+ /* Los RPC gratuitos solo dan 10 cuentas por petición, así que vamos por tandas. */
+ const cuentas = async (dirs, enc="base64") => {
+   const out = [];
+   for (let i = 0; i < dirs.length; i += 10)
+     out.push(...(await rpc("getMultipleAccounts",[dirs.slice(i,i+10),{encoding:enc}])).value);
+   return out;
+ };
  try{
   const dirs = POSICIONES_ORCA.map(p=>p.pos);
-  const ctas = (await rpc("getMultipleAccounts",[dirs,{encoding:"base64"}])).value;
+  const ctas = await cuentas(dirs);
   const pools = [...new Set(POSICIONES_ORCA.map(p=>p.pool))];
-  const cpool = (await rpc("getMultipleAccounts",[pools,{encoding:"base64"}])).value;
+  const cpool = await cuentas(pools);
   const dp = {};
   pools.forEach((dir,i)=>{ const v=cpool[i]; if(!v) return;
    const b=Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0));
@@ -533,7 +540,7 @@ async function vivoSolana(){
             gA:leU(b,165,16),gB:leU(b,245,16),
             mintA:bytesAB58(b.slice(101,133)),mintB:bytesAB58(b.slice(181,213))}; });
   const toks=[...new Set(Object.values(dp).flatMap(p=>[p.mintA,p.mintB]))];
-  const ctok=(await rpc("getMultipleAccounts",[toks,{encoding:"jsonParsed"}])).value;
+  const ctok= await cuentas(toks,"jsonParsed");
   const dec={}; toks.forEach((t,i)=>{dec[t]=ctok[i]?.data?.parsed?.info?.decimals ?? 9;});
   // Todas las pools son contra USDC, así que el precio del pool ES el precio en
   // dólares del otro token. No hace falta ninguna fuente externa.
@@ -552,12 +559,9 @@ async function vivoSolana(){
    }
   }
   const ta={};
-  for(let i=0;i<cand.length;i+=100){
-   const r=(await rpc("getMultipleAccounts",[cand.slice(i,i+100),{encoding:"base64"}])).value;
-   r.forEach((v,k)=>{ if(!v) return;
+  (await cuentas(cand)).forEach((v,k)=>{ if(!v) return;
     const b=Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0));
-    if(leI32(b,8)===deQuien[i+k]) ta[deQuien[i+k]]=b; });
-  }
+    if(leI32(b,8)===deQuien[k]) ta[deQuien[k]]=b; });
 
   let n=0;
   POSICIONES_ORCA.forEach((meta,i)=>{
