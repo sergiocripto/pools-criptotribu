@@ -8,7 +8,8 @@ Rendimiento real de las pools de liquidez, con comparación frente a HOLD.
 
 ## Clave de RPC
 
-Por defecto usa el RPC público de Solana, que corta a las pocas peticiones.
+Por defecto usa `solana-rpc.publicnode.com`, que acepta peticiones desde el navegador.
+Aguanta tráfico moderado.
 Para que aguante tráfico, saca una clave gratuita en [helius.dev](https://helius.dev)
 y cámbiala en `index.html`:
 
