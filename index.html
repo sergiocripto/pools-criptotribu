@@ -455,6 +455,65 @@ const CG_POR_MINT = {
  "epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v":"USDC",
 };
 
+const M128 = 2n ** 128n;
+const TA_CLASICO = "4561bdbe6e0742bb", TA_DINAMICO = "11d8f68ee1c7da38";
+const hex8 = b => [...b.slice(0,8)].map(x=>x.toString(16).padStart(2,"0")).join("");
+
+/* Direcciones candidatas del tick array que contiene un tick. Probamos varios
+   bumps y luego nos queda el que exista de verdad. */
+async function pdaTickArray(pool, start){
+  const sem = new TextEncoder().encode("tick_array");
+  const idx = new TextEncoder().encode(String(start));
+  const pl = b58aBytes(pool), pr = b58aBytes(ORCA_PROGRAMA);
+  const suf = new TextEncoder().encode("ProgramDerivedAddress");
+  const out = [];
+  for (let bump = 255; bump > 245; bump--){
+    const buf = new Uint8Array(sem.length+pl.length+idx.length+1+pr.length+suf.length);
+    let o = 0;
+    buf.set(sem,o); o+=sem.length; buf.set(pl,o); o+=pl.length;
+    buf.set(idx,o); o+=idx.length; buf[o++]=bump;
+    buf.set(pr,o);  o+=pr.length;  buf.set(suf,o);
+    out.push(bytesAB58(new Uint8Array(await crypto.subtle.digest("SHA-256",buf))));
+  }
+  return out;
+}
+
+/* fee_growth_outside de un tick. Orca tiene dos formatos de tick array: el
+   clásico de tamaño fijo y el dinámico, que solo guarda los ticks iniciados. */
+function fueraDelTick(b, start, t, sp){
+  const i = Math.floor((t - start) / sp), d = hex8(b);
+  if (d === TA_CLASICO){
+    const o = 12 + i*113;
+    return b[o] ? [leU(b,o+33,16), leU(b,o+49,16)] : [0n,0n];
+  }
+  if (d === TA_DINAMICO){
+    let o = 60;
+    for (let k = 0; k < i; k++) o += (b[o] === 1 ? 113 : 1);
+    return b[o] === 1 ? [leU(b,o+33,16), leU(b,o+49,16)] : [0n,0n];
+  }
+  return [0n,0n];
+}
+
+/* Comisiones que llevas ganadas y aún no has recogido:
+   lo ya consolidado (fee_owed) más lo devengado desde el último apunte. */
+function comisionesPendientes(p, w, ta){
+  const inicio = t => Math.floor(t / (88*w.sp)) * (88*w.sp);
+  const lo = ta[inicio(p.tl)], hi = ta[inicio(p.tu)];
+  if (!lo || !hi) return [Number(p.oweA), Number(p.oweB)];
+  const [loA,loB] = fueraDelTick(lo, inicio(p.tl), p.tl, w.sp);
+  const [hiA,hiB] = fueraDelTick(hi, inicio(p.tu), p.tu, w.sp);
+  const bajoA = w.tick >= p.tl ? loA : (w.gA - loA + M128) % M128;
+  const bajoB = w.tick >= p.tl ? loB : (w.gB - loB + M128) % M128;
+  const altoA = w.tick <  p.tu ? hiA : (w.gA - hiA + M128) % M128;
+  const altoB = w.tick <  p.tu ? hiB : (w.gB - hiB + M128) % M128;
+  const dentroA = (w.gA - bajoA - altoA + 2n*M128) % M128;
+  const dentroB = (w.gB - bajoB - altoB + 2n*M128) % M128;
+  return [
+    Number(p.oweA + (p.L * ((dentroA - p.chkA + M128) % M128)) / (2n**64n)),
+    Number(p.oweB + (p.L * ((dentroB - p.chkB + M128) % M128)) / (2n**64n)),
+  ];
+}
+
 async function vivoSolana(){
  const url = CLAVE_HELIUS || RPC_SOLANA;
  const rpc = async (m,p) => {
@@ -470,7 +529,8 @@ async function vivoSolana(){
   const dp = {};
   pools.forEach((dir,i)=>{ const v=cpool[i]; if(!v) return;
    const b=Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0));
-   dp[dir]={raiz:leU(b,65,16),tick:leI32(b,81),
+   dp[dir]={raiz:leU(b,65,16),tick:leI32(b,81),sp:Number(leU(b,41,2)),
+            gA:leU(b,165,16),gB:leU(b,245,16),
             mintA:bytesAB58(b.slice(101,133)),mintB:bytesAB58(b.slice(181,213))}; });
   const toks=[...new Set(Object.values(dp).flatMap(p=>[p.mintA,p.mintB]))];
   const ctok=(await rpc("getMultipleAccounts",[toks,{encoding:"jsonParsed"}])).value;
@@ -479,13 +539,34 @@ async function vivoSolana(){
   // dólares del otro token. No hace falta ninguna fuente externa.
   const USDC="epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v";
 
+  // Los tick arrays de cada posición, para saber las comisiones pendientes.
+  const cand=[], deQuien=[];
+  for(let i=0;i<POSICIONES_ORCA.length;i++){
+   const v=ctas[i], w=dp[POSICIONES_ORCA[i].pool]; if(!v||!w) continue;
+   const b=Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0));
+   const ts=88*w.sp;
+   for(const t of [leI32(b,88),leI32(b,92)]){
+    const start=Math.floor(t/ts)*ts;
+    for(const a of await pdaTickArray(POSICIONES_ORCA[i].pool,start)){
+      cand.push(a); deQuien.push(start); }
+   }
+  }
+  const ta={};
+  for(let i=0;i<cand.length;i+=100){
+   const r=(await rpc("getMultipleAccounts",[cand.slice(i,i+100),{encoding:"base64"}])).value;
+   r.forEach((v,k)=>{ if(!v) return;
+    const b=Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0));
+    if(leI32(b,8)===deQuien[i+k]) ta[deQuien[i+k]]=b; });
+  }
+
   let n=0;
   POSICIONES_ORCA.forEach((meta,i)=>{
    const v=ctas[i]; if(!v) return;
    const b=Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0));
    const L=leU(b,72,16), tl=leI32(b,88), tu=leI32(b,92);
-   const fa=leU(b,112,8), fb=leU(b,136,8);
    const w=dp[meta.pool]; if(!w) return;
+   const [fa,fb]=comisionesPendientes(
+     {L,tl,tu,chkA:leU(b,96,16),chkB:leU(b,120,16),oweA:leU(b,112,8),oweB:leU(b,136,8)},w,ta);
    const sa=raizDeTick(tl), sb=raizDeTick(tu);
    const [qa,qb]=cantidades(L,w.raiz,sa,sb);
    const dA=dec[w.mintA], dB=dec[w.mintB];
@@ -497,7 +578,7 @@ async function vivoSolana(){
    const pa = esUSDC ? precioPool : 0;
    const d=CFG.det.find(x=>x.cartera==="Phantom" && x.par===meta.par); if(!d) return;
    d.valor=cA*pa+cB*pb;
-   d.fpen=(Number(fa)/10**dA)*pa+(Number(fb)/10**dB)*pb;
+   d.fpen=(fa/10**dA)*pa+(fb/10**dB)*pb;
    d.estado = (tl<=w.tick && w.tick<=tu) ? "IN_RANGE" : "OUT_RANGE";
    d.pmin=Math.pow(1.0001,tl)*escala; d.pmax=Math.pow(1.0001,tu)*escala;
    d.pnow=precioPool;
