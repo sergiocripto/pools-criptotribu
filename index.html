@@ -587,7 +587,8 @@ async function vivoSolana(){
    n++;
   });
   return n;
- }catch(e){ console.warn("Solana en vivo:",e.message); return 0; }
+ }catch(e){ window.__errSolana = e.stack || e.message;
+   console.warn("Solana en vivo:",e.message); return 0; }
 }
 
 (async function(){
