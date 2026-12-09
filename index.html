@@ -311,8 +311,10 @@ function agrupadas(){
   .sort((a,b)=>(b.fees+b.pnl)-(a.fees+a.pnl));
  $("agrsub").textContent=`${E.length} pools distintas · ${sum(E,e=>e.n)} ciclos`;
  const top=E[0], neto=top.fees+top.pnl;
- $("destacada").innerHTML=`<div class="dest">
-  <div class="dp">${duo(top.par,"m44")}<b>${esc(top.par)}</b><span class="dtag">la que más ha dado</span></div>
+ const rgTop=riesgoDe(top.par);
+ $("destacada").innerHTML=`<div class="dest r-${rgTop}">
+  <div class="dp">${duo(top.par,"m44")}<b>${esc(top.par)}</b><span class="dtag">la que más ha dado</span>
+   <span class="rt"><i></i>${rgTop==="bajo"?"bajo riesgo":rgTop==="medio"?"riesgo medio":"alto riesgo"}</span></div>
   <p class="df">Abierta y cerrada <b>${top.n} veces</b> desde el ${fl(top.t0)}. Nunca metí más de
    <b>${D(top.capmax,0)}</b> de una vez: al salirse de rango recojo las comisiones y vuelvo a entrar
    con lo mismo. Entre todos los ciclos ha dejado <b class="up">${D(neto)}</b>, de los cuales
