@@ -239,13 +239,17 @@ function grafico(){
 }
 
 /* ---------- tarjetas de abiertas ---------- */
+const enRango = d => (d.pmin!=null && d.pmax!=null && d.pnow!=null)
+  ? (d.pnow >= d.pmin && d.pnow <= d.pmax)
+  : d.estado !== "OUT_RANGE";
+
 function tarjeta(d){
  const gan=d.fcob+d.fpen;
  const barra=()=>{
   if(d.pmin==null||d.pmax==null||d.pnow==null)
    return `<div class="rg"><div class="rgt"><span class="e">Rango</span>
     <span style="color:var(--t2)">Orca no lo da en el histórico</span></div></div>`;
-  const lo=d.pmin,hi=d.pmax,pr=d.pnow,dentro=pr>=lo&&pr<=hi;
+  const lo=d.pmin,hi=d.pmax,pr=d.pnow,dentro=enRango(d);
   const m=(hi-lo)*.25, a=Math.min(lo-m,pr-m*.3), b=Math.max(hi+m,pr+m*.3);
   const X=v=>Math.max(0,Math.min(100,(v-a)/(b-a)*100));
   return `<div class="rg">
@@ -259,7 +263,7 @@ function tarjeta(d){
   </div>`;
  };
  const rg=riesgoDe(d.par);
- return `<div class="tx r-${rg} ${d.estado==="OUT_RANGE"?"out":""}">
+ return `<div class="tx r-${rg} ${enRango(d)?"":"out"}">
   <div class="tx-c">${duo(d.par,"m44")}
    <div><div class="par">${esc(d.par)}</div>
     <div class="meta">${ins("p:"+d.proto,d.proto)}${ins("c:"+d.red,d.red)}
@@ -285,13 +289,13 @@ function tarjeta(d){
 }
 function abiertas(){
  const porFecha = (a,b)=>b.t0-a.t0;          // de la más reciente a la más antigua
- const fuera = AB.filter(d=>d.estado==="OUT_RANGE").length;
- $("nab").innerHTML = `${AB.length-fuera} en rango · ${D(sum(AB.filter(d=>d.estado!=="OUT_RANGE"),d=>d.valor),0)} trabajando`
+ const fuera = AB.filter(d=>!enRango(d)).length;
+ $("nab").innerHTML = `${AB.length-fuera} en rango · ${D(sum(AB.filter(enRango),d=>d.valor),0)} trabajando`
    + (fuera?` · <span class="dn">${fuera} fuera de rango</span>`:"");
  $("abiertas").innerHTML = TRAMOS.map(t=>{
   const g = AB.filter(d=>riesgoDe(d.par)===t.id).sort(porFecha);
   if(!g.length) return "";
-  const out = g.filter(d=>d.estado==="OUT_RANGE").length;
+  const out = g.filter(d=>!enRango(d)).length;
   return `<div class="gh r-${t.id}"><i></i><b>${t.nom}</b><em></em>
    <span>${g.length} abierta${g.length===1?"":"s"} · ${D(sum(g,d=>d.valor),0)}${out?` · ${out} fuera de rango`:""}</span></div>
    <div class="rej">${g.map(tarjeta).join("")}</div>`;
