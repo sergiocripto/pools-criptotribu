@@ -245,6 +245,9 @@ const enRango = d => (d.pmin!=null && d.pmax!=null && d.pnow!=null)
 
 function tarjeta(d){
  const gan=d.fcob+d.fpen;
+ /* Lo que ha rendido de verdad: lo que vale ahora, más lo que saqué, más las
+    comisiones, menos lo que metí. Nada de campos del proveedor. */
+ const roi = d.dep>0 ? (d.valor + (d.ret||0) + gan - d.dep) / d.dep * 100 : 0;
  const barra=()=>{
   if(d.pmin==null||d.pmax==null||d.pnow==null)
    return `<div class="rg"><div class="rgt"><span class="e">Rango</span>
@@ -277,7 +280,7 @@ function tarjeta(d){
     <span class="bs">${d.fpen>0?`${D(d.fpen,0)} sin cobrar`:"todo cobrado"}${d.apr>0?` · ${n2(d.apr,0)} % APR`:""}</span></div>
    <div class="bq"><span class="bl">vs solo HOLD</span>
     <span class="bv ${(d.hodl||0)>=0?"up":"dn"}">${d.hodl==null?"—":S(d.hodl)}</span>
-    <span class="bs">${d.roi?`ROI ${n2(d.roi,2)} %`:"recién abierta"}</span></div></div>
+    <span class="bs">${d.dep>0?`ROI ${n2(roi,2)} %`:"recién abierta"}</span></div></div>
   ${barra()}
   <div class="tx-cmp">
    <div class="cp"><span class="cl">Lo que tengo ahora</span>${
@@ -370,7 +373,7 @@ $("sello").innerHTML=`<i></i>Foto del ${CFG.generado}`;
     t.fcob=U(p.feesClaimed)+U(p.farmRewardsClaimed);
     t.fpen=U(p.feePending)+U(p.farmRewardsPending);
     t.hodl=p.compareWithHodl; t.apr=(p.apr||0)*100; t.estado=p.status;
-    t.pnow=(p.pool||{}).price; t.roi=(p.returnOnInvestment||0)*100; n++;
+    t.pnow=(p.pool||{}).price; n++;
    });
   }
   if(n){ hero(); tramos(); abiertas();
@@ -714,11 +717,10 @@ async function vivoSolana(){
    const precioDe = s => s===d.cur[1].s ? pb : pa;
    d.prov.forEach(t=>{ t.p=precioDe(t.s); t.v=t.q*t.p; });
    const quieto = d.prov.reduce((a,t)=>a+t.v,0);
-   const ganado = d.valor + d.fpen;
+   const ganado = d.valor + (d.ret||0) + d.fcob + d.fpen;
    d.hodl = ganado - quieto;
    d.hodlv = quieto;
-   d.pnl  = d.valor - d.dep;
-   d.roi  = (ganado - d.dep) / d.dep * 100;
+   d.pnl  = d.valor + (d.ret||0) - d.dep;
    const diasDentro = (Date.now()/1000 - d.t0) / 86400;
    d.apr = diasDentro > 0.5 ? d.fpen / d.dep / diasDentro * 365 * 100 : 0;
 
