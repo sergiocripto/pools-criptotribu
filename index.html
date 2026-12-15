@@ -596,8 +596,8 @@ async function leerSolana(){
  };
  const pedir = async ds => {
    const out=[];
-   for(let i=0;i<ds.length;i+=60)
-     out.push(...(await rpc("getMultipleAccounts",[ds.slice(i,i+60),{encoding:"base64"}])).value);
+   for(let i=0;i<ds.length;i+=10)        // el RPC gratuito no acepta más de 10 de golpe
+     out.push(...(await rpc("getMultipleAccounts",[ds.slice(i,i+10),{encoding:"base64"}])).value);
    return out;
  };
  const bytes = v => v ? Uint8Array.from(atob(v.data[0]),c=>c.charCodeAt(0)) : null;
@@ -638,7 +638,9 @@ async function leerSolana(){
 
  // 3. decimales de los tokens que no los traen en el pool
  const toks = [...new Set(Object.values(dp).flatMap(p=>[p.mintA,p.mintB]))];
- const ctok = (await rpc("getMultipleAccounts",[toks,{encoding:"jsonParsed"}])).value;
+ const ctok = [];
+ for(let i=0;i<toks.length;i+=10)
+   ctok.push(...(await rpc("getMultipleAccounts",[toks.slice(i,i+10),{encoding:"jsonParsed"}])).value);
  const dec = {}; toks.forEach((t,i)=>{ dec[t]=ctok[i]?.data?.parsed?.info?.decimals ?? 9; });
  for(const w of Object.values(dp)){ w.dA = w.dA ?? dec[w.mintA]; w.dB = w.dB ?? dec[w.mintB]; }
 
@@ -684,7 +686,8 @@ async function leerSolana(){
 const usd = a => (a||[]).reduce((s,y)=>s+((y.quotes&&y.quotes.usd&&y.quotes.usd.value)||0),0);
 const fichas = a => (a||[]).map(y=>({s:(y.token||{}).symbol||"?",
   q:Number(y.balance||0)/10**((y.token||{}).decimals||18),
-  v:((y.quotes||{}).usd||{}).value||0})).filter(t=>t.q>0||t.v>0);
+  v:((y.quotes||{}).usd||{}).value||0}));
+const conSaldo = f => f.filter(t=>t.q>0||t.v>0);
 
 async function leerEvm(){
  const out=[];
@@ -698,13 +701,14 @@ async function leerEvm(){
   for(const p of (j.positions||[])){
    const pool=p.pool||{};
    let proy=pool.project; if(proy && typeof proy==="object") proy=proy.name;
-   const cur=fichas(p.currentAmounts);
-   const par=(cur.length?cur:fichas(p.providedAmounts)).map(t=>t.s).join("/") || "?";
+   if(proy) proy=String(proy).split(" - ")[0];     // "StableV1 AMM - WHYPE/LHYPE" -> "StableV1 AMM"
+   const todas=fichas(p.currentAmounts), cur=conSaldo(todas);
+   const par=(todas.length?todas:fichas(p.providedAmounts)).map(t=>t.s).join("/") || "?";
    const fcob=usd(p.feesClaimed)+usd(p.farmRewardsClaimed);
    const fpen=usd(p.feePending)+usd(p.farmRewardsPending);
    const valor=p.currentPositionValue||0;
    if(valor+fpen < 1) continue;                 // restos de céntimos: no son una pool
-   const prov=fichas(p.providedAmounts);
+   const prov=conSaldo(fichas(p.providedAmounts));
    const dep=p.totalDepositValue||0;
    out.push({id:String(p.tokenId), par, proto:proy||"?", red:p.chainName, cartera:c.nom,
     t0:p.openedTime||p.createdTime||0, dep, ret:p.totalWithdrawValue||0,
