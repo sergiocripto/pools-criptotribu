@@ -279,12 +279,12 @@ function tarjeta(d){
    <div class="dd">${dias(d.t0,0)} d</div></div>
   <div class="tx3">
    <div class="bq"><span class="bl">Valor ahora</span><span class="bv">${D(d.valor)}</span>
-    <span class="bs">metí ${D(d.dep,0)}</span></div>
+    <span class="bs">${d.dep>0?`metí ${D(d.dep,0)}`:"no consta lo que metí"}</span></div>
    <div class="bq"><span class="bl">Comisiones</span><span class="bv up">${D(gan)}</span>
     <span class="bs">${d.fpen>0?`${D(d.fpen,0)} sin cobrar`:"todo cobrado"}${d.apr>0?` · ${n2(d.apr,0)} % APR`:""}</span></div>
    <div class="bq"><span class="bl">vs solo HOLD</span>
     <span class="bv ${(d.hodl||0)>=0?"up":"dn"}">${d.hodl==null?"—":S(d.hodl)}</span>
-    <span class="bs">${d.dep>0?`ROI ${n2(roi,2)} %`:"recién abierta"}</span></div></div>
+    <span class="bs">${d.dep>0?`ROI ${n2(roi,2)} %`:"sin la entrada no hay ROI"}</span></div></div>
   ${barra()}
   ${d.aviso?`<div class="avi"><i>!</i>${esc(d.aviso)}</div>`:""}
   <div class="tx-cmp">
