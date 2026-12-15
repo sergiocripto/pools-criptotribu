@@ -756,7 +756,7 @@ async function leerEvm(){
    out.push({id:String(p.tokenId), par, proto:proy||"?", red:p.chainName, cartera:c.nom,
     t0:p.openedTime||p.createdTime||0, dep, ret:p.totalWithdrawValue||0,
     valor, fcob, fpen, apr:(p.apr||0)*100,
-    hodl: dep>0 ? p.compareWithHodl : null,
+    hodl: null,                       // se calcula abajo, igual para todas
     hodlv: prov.reduce((a,t)=>a+t.v,0),
     pmin:p.minPrice||null, pmax:p.maxPrice||null, pnow:pool.price||null,
     estado:p.status||"IN_RANGE", cur, prov, aviso:null});
@@ -800,6 +800,12 @@ async function refrescar(){
    estado:"IN_RANGE", cur, prov:pr,
    aviso: brecha>0.05 ? `El pool está topado en ${fmt(s.d.pool)} $, pero ${s.sA} se paga a ${fmt(s.precioReal)} $` : null});
  }
+
+ /* Una sola forma de comparar con no haber hecho nada, para que la suma de las
+    tarjetas cuadre con el titular. Krystal deja fuera las comisiones pendientes;
+    aquí entran, porque ya están ganadas aunque no se hayan recogido. */
+ for(const d of nuevas)
+   d.hodl = d.hodlv>0 ? (d.valor+(d.ret||0)+d.fcob+d.fpen) - d.hodlv : null;
 
  // sustituimos la lista de abiertas y los ciclos abiertos que la acompañan
  AB.length=0; AB.push(...nuevas.filter(deVerdad));
