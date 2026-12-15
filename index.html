@@ -311,9 +311,25 @@ function abiertas(){
 }
 
 /* ---------- agrupadas ---------- */
+/* El resumen por par se rehace cada vez a partir de los ciclos, para que al
+   abrir o cerrar una pool cuadre solo. El capital de un par nunca se suma:
+   es el máximo que llegó a estar dentro, porque es el mismo dinero. */
+function resumirPares(){
+ const g={};
+ for(const c of C){
+  const e = g[c.pool] || (g[c.pool]={par:c.pool, n:0, fees:0, pnl:0, hodl:0, dias:0,
+    t0:Infinity, t1:0, abiertas:0, capmax:0, proto:c.proto, red:c.red, ciclos:[]});
+  e.n++; e.fees+=c.fees; e.pnl+=c.pnl; e.hodl+=c.hodl||0;
+  e.capmax=Math.max(e.capmax, c.dep);
+  if(c.t1) e.dias+=(c.t1-c.t0)/86400; else { e.abiertas++; e.dias+=(Date.now()/1000-c.t0)/86400; }
+  e.t0=Math.min(e.t0,c.t0); e.t1=Math.max(e.t1, c.t1||c.t0);
+  e.ciclos.push({t0:c.t0, t1:c.t1, res:c.fees+c.pnl, fees:c.fees, dep:c.dep, abierta:!!c.abierta});
+ }
+ for(const e of Object.values(g)) e.ciclos.sort((a,b)=>a.t0-b.t0);
+ return Object.values(g);
+}
 function agrupadas(){
- const E=Object.entries(CFG.agr).map(([k,v])=>({par:k,...v}))
-  .sort((a,b)=>(b.fees+b.pnl)-(a.fees+a.pnl));
+ const E=resumirPares().sort((a,b)=>(b.fees+b.pnl)-(a.fees+a.pnl));
  $("agrsub").textContent=`${E.length} pools distintas · ${sum(E,e=>e.n)} ciclos`;
  const top=E[0], neto=top.fees+top.pnl;
  const rgTop=riesgoDe(top.par);
