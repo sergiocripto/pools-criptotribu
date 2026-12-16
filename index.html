@@ -800,8 +800,11 @@ function abiertas(){
 /* ---------- agrupadas ---------- */
 
 
-puerta().then(()=>{ hero();tablaLineas();perimetro();abiertas();
- $("sello").innerHTML=`<i></i>Foto del ${CFG.generado}`; });
+/* Nada se pinta ni se pide hasta pasar la puerta. */
+const ABIERTA = puerta().then(()=>{
+ hero(); tablaLineas(); perimetro(); abiertas();
+ $("sello").innerHTML=`<i></i>Foto del ${CFG.generado}`;
+});
 
 /* ===========================================================================
    Lector de posiciones de Orca directamente de la blockchain de Solana.
@@ -1221,6 +1224,7 @@ async function refrescar(){
 }
 
 (async function(){
+ await ABIERTA;
  const pintar = async () => {
   const n = await refrescar();
   if(!n) return;
