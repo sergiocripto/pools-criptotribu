@@ -152,6 +152,21 @@ const CSS_RIESGO = `
 .rr{font-family:var(--mo);font-size:10.5px;color:var(--t2);margin-top:7px}
 .rr b{font-family:var(--mo);font-size:11.5px}
 
+.cuenta{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);
+ border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+@media(max-width:820px){.cuenta{grid-template-columns:1fr 1fr}}
+.cuenta > div{background:rgba(6,8,12,.7);padding:15px 16px}
+.cuenta .tot{background:rgba(255,255,255,.035)}
+.cuenta .k{display:block;font-family:var(--mo);font-size:8.5px;letter-spacing:.11em;
+ text-transform:uppercase;color:var(--t2)}
+.cuenta b{display:block;font-family:var(--mo);font-size:20px;margin-top:5px;
+ font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.cuenta .tot b{font-size:23px}
+.cuenta .s{display:block;font-size:11px;color:var(--t2);margin-top:6px;line-height:1.45}
+.cuenta .s b{display:inline;font-size:11px;margin:0}
+.cm{font-size:12.5px;color:var(--t1);line-height:1.65;margin-top:15px;max-width:820px}
+.cm b{color:var(--t0)}
+
 /* la historia de cada pool */
 .hist{padding:18px 20px}
 .h1{display:flex;gap:13px;align-items:flex-start;padding:11px 0;border-bottom:1px solid rgba(33,41,56,.5)}
@@ -372,19 +387,24 @@ function recorrido(par,cartera){
 }
 
 function lineas(){
- /* Una línea = una cadena del mismo dinero. Puede pasar por varios pares:
-    el de Ethereum fue USDC, luego USDG en Robinhood y otra vez USDC. */
+ /* Una línea = una cadena del mismo dinero. La cuenta es la simple y comprobable:
+    lo que puse la primera vez, lo que vale la pool ahora (o con lo que salí la
+    última vez) y las comisiones que ha dejado por el camino. Nada más. */
  const g=new Map();
  for(const c of C.slice().sort((a,b)=>a.t0-b.t0)){
   const k=String(c.cad);
   if(!g.has(k)) g.set(k,{clave:k,par:c.cadnom||c.pool,cartera:c.cartera,proto:c.proto,red:c.red,
-    t0:c.t0,t1:0,n:0,ini:c.dep,fin:0,capmax:0,fees:0,res:0,hodl:0,abierta:false,uno:c.pool});
+    t0:c.t0,t1:0,n:0,ini:c.dep,fin:0,capmax:0,fees:0,hodl:0,abierta:false,uno:c.pool});
   const e=g.get(k);
-  e.n++; e.fees+=c.fees; e.res+=c.fees+c.pnl; e.hodl+=c.hodl||0;
+  e.n++; e.fees+=c.fees; e.hodl+=c.hodl||0;
   e.capmax=Math.max(e.capmax,c.dep);
-  e.fin=c.dep+c.fees+c.pnl;            // con lo que salí del último
+  e.fin=c.dep+c.pnl;                 // el valor de la pool, SIN las comisiones
   e.t1=Math.max(e.t1,c.t1||0);
   if(c.abierta) e.abierta=true;
+ }
+ for(const e of g.values()){
+  e.dif = e.fin - e.ini;             // lo que ha hecho el precio con ese dinero
+  e.res = e.dif + e.fees;            // resultado: la diferencia más las comisiones
  }
  return [...g.values()];
 }
@@ -410,9 +430,9 @@ function tablaLineas(){
  $("tlin").innerHTML=TRAMOS.map(t=>{
   const g=L.filter(e=>riesgoDe(e.uno)===t.id).sort((a,b)=>(b.t1||9e9)-(a.t1||9e9));
   if(!g.length) return "";
-  const fees=sum(g,e=>e.fees), res=sum(g,e=>e.res), vh=sum(g,e=>e.hodl);
-  const cap=Math.max(...g.map(e=>e.capmax));
+  const fees=sum(g,e=>e.fees), vh=sum(g,e=>e.hodl);
   const capIni=sum(g,e=>e.ini) || 1;      // lo que puse al arrancar cada cadena de este tramo
+  const capFin=sum(g,e=>e.fin), dif=capFin-capIni, res=dif+fees;
   return `<div class="tr r-${t.id}">
    <div class="trc2">
     <div class="trh"><i></i><b>${eti[t.id]}</b>
@@ -423,13 +443,13 @@ function tablaLineas(){
       que confío a medio y largo plazo, así que no me fijo tanto en lo que valen en dólares cada día.`:""}</p>
     <div class="trr">
      <div><span class="k">Inversión inicial</span><span class="v go">${D(capIni,0)}</span>
-      <span class="s2">lo más en una sola: ${D(cap,0)}</span></div>
-     <div><span class="k">Comisiones</span><span class="v up">${n2(fees/capIni*100,1)} %</span>
-      <span class="s2">${D(fees)} sobre lo que puse</span></div>
-     <div><span class="k">Resultado</span><span class="v ${res>=0?"up":"dn"}">${S(res)}</span>
-      <span class="s2">${n2(res/capIni*100,1)} %</span></div>
-     <div><span class="k">Frente a HOLD</span><span class="v ${vh>=0?"up":"dn"}">${S(vh)}</span>
-      <span class="s2">${n2(vh/capIni*100,1)} %</span></div>
+      <span class="s2">sumando lo que puse en cada una</span></div>
+     <div><span class="k">Valen hoy</span><span class="v ${dif>=0?"up":"dn"}">${D(capFin,0)}</span>
+      <span class="s2">${S(dif,0)} · ${n2(dif/capIni*100,1)} % por el precio</span></div>
+     <div><span class="k">Comisiones</span><span class="v up">${D(fees,0)}</span>
+      <span class="s2">+${n2(fees/capIni*100,1)} % sobre lo que puse</span></div>
+     <div><span class="k">Resultado</span><span class="v ${res>=0?"up":"dn"}">${S(res,0)}</span>
+      <span class="s2">${n2(res/capIni*100,1)} % · comisiones menos caída</span></div>
     </div>
    </div>
    ${g.map(e=>cadena(e)).join("")}
@@ -442,54 +462,44 @@ function tablaLineas(){
 function relato(e){
  const r=riesgoDe(e.uno);
  const act=e.uno.split("/").find(s=>!ESTABLES.has(s)) || e.uno;
- const precio=e.res-e.fees;
- const hold=e.res-e.hodl;
- const p=v=>n2(v/e.ini*100,1)+" %";
+ const p=v=>(v>=0?"+":"−")+n2(Math.abs(v)/e.ini*100,1)+" %";
  const ap={
   bajo: e.hodl>=0
-   ? `Aquí la pool hizo justo lo que busco: además de cobrar comisiones acabé con más que si hubiera
-      dejado las monedas quietas, y sigo teniendo el activo que quería tener igualmente.`
+   ? `La pool hizo lo que busco: cobré comisiones y acabé mejor que si hubiera dejado las monedas
+      quietas, con el activo que quería tener igualmente.`
    : `Cuando el precio se va por debajo del rango, la pool va comprando el activo que baja: acabo con
-      más ${esc(act)} y menos dólares, y por eso sale peor que el HOLD. Lo asumo, porque aquí lo que
-      quiero es <b>acumular ${esc(act)}</b> para años, no ganar dólares este mes. Y las comisiones
-      amortiguaron parte del golpe: sin la pool habría bajado igual y sin cobrar nada.`,
-  medio: precio<0
-   ? `El precio restó ${D(Math.abs(precio))} y aun así el resultado es
-      <b class="${e.res>=0?"up":"dn"}">${S(e.res)}</b>: <b>aquí lo que manda son las comisiones</b>.
-      Y como no es un activo de mi cartera, si deja de pagar la cierro y abro otra.`
-   : `Comisiones y precio fueron a favor. Como no es un activo de mi cartera, en cuanto deje de pagar
-      lo suficiente la cierro y abro otra de la misma categoría.`,
-  alto: e.res>=0
-   ? `Salió bien, pero mira de dónde vino: <b class="up">${D(e.fees)}</b> de comisiones frente a
-      ${S(precio,0)} de precio. <b>El dinero está en las comisiones</b>, por eso las recojo y las paso
-      a USDC: lo cobrado ya no me lo quita una caída.`
-   : `Aquí es donde duele. No es un activo que quiera tener, así que una salida de rango se come lo
-      cobrado. La lección: recoger comisiones y pasarlas a USDC cuanto antes.`,
+      más ${esc(act)} y menos dólares. Lo asumo, porque aquí lo que quiero es <b>acumular
+      ${esc(act)}</b> para años, no ganar dólares este mes. Y <b>las comisiones taparon
+      ${e.fees>=Math.abs(e.dif)?"toda":"parte de"} la caída</b>: sin la pool habría bajado igual y sin
+      cobrar nada.`,
+  medio: `${e.dif<0
+    ? `El precio restó ${D(Math.abs(e.dif))} y las comisiones ${D(e.fees)}: <b>aquí lo que manda son
+       las comisiones</b>.`
+    : `Comisiones y precio fueron a favor.`} Como no es un activo de mi cartera, en cuanto deja de
+    pagar lo suficiente la cierro y abro otra de la misma categoría.`,
+  alto: `Aquí entro y salgo en horas o pocos días, mirando solo los dólares. ${e.res>=0
+    ? `Salió bien y el dinero vino de las comisiones: <b class="up">${D(e.fees)}</b>.`
+    : `Salió mal: la caída se comió lo cobrado.`} Por eso voy recogiendo comisiones y pasándolas a
+    USDC: lo cobrado ya no me lo quita una caída.`,
  }[r];
 
  return `<div class="hist">
-  <div class="h1"><span class="p">1</span>
-   <div><b>La abrí y la cerré ${e.n===1?"una vez":e.n+" veces"}</b> desde el ${fl(e.t0)}, siempre con
-    el mismo dinero: empecé con <b>${D(e.ini)}</b>.</div></div>
-  <div class="h1"><span class="p">2</span>
-   <div><b>Me dejó ${D(e.fees)} en comisiones</b>, que es un <b class="up">${p(e.fees)}</b> sobre lo
-    que puse. Esto lo cobro pase lo que pase con el precio.</div></div>
-  <div class="h1"><span class="p">3</span>
-   <div>${precio<0
-     ? `<b>Pero ${esc(act)} bajó.</b> De los ${D(e.ini,0)} que puse,
-        ${e.abierta?"la posición vale hoy":"al cerrar me quedé con"} <b>${D(e.fin)}</b>: el precio me
-        restó <b class="dn">${D(Math.abs(precio))}</b>, un ${p(-Math.abs(precio))}.`
-     : `<b>Y ${esc(act)} además subió</b>, así que el precio me sumó
-        <b class="up">${D(precio)}</b>, un <b>+${p(precio)}</b>.`}</div></div>
-  <div class="h1 res"><span class="p">=</span>
-   <div><b>Resultado: <span class="${e.res>=0?"up":"dn"}">${S(e.res)}</span></b>
-    (<span class="${e.res>=0?"up":"dn"}">${e.res>=0?"+":""}${p(e.res)}</span>) juntando las comisiones
-    y lo que hizo el precio.</div></div>
-  <div class="h1 hold"><span class="p">vs</span>
-   <div><b>Si solo hubiera tenido ${esc(act)} quieto</b> habría
-    <b class="${hold>=0?"up":"dn"}">${hold>=0?"ganado":"perdido"} ${D(Math.abs(hold))}</b>.
-    Con la pool: <b class="${e.res>=0?"up":"dn"}">${S(e.res)}</b>. La pool salió
-    <b class="${e.hodl>=0?"up":"dn"}">${D(Math.abs(e.hodl))} ${e.hodl>=0?"mejor":"peor"}</b>.</div></div>
+  <div class="cuenta">
+   <div><span class="k">Inversión inicial</span><b class="go">${D(e.ini)}</b>
+    <span class="s">lo que puse la primera vez, el ${fl(e.t0)}</span></div>
+   <div><span class="k">${e.abierta?"Vale hoy la pool":"Salí con"}</span>
+    <b class="${e.dif>=0?"up":"dn"}">${D(e.fin)}</b>
+    <span class="s"><b class="${e.dif>=0?"up":"dn"}">${S(e.dif)} · ${p(e.dif)}</b> por el precio</span></div>
+   <div><span class="k">Comisiones</span><b class="up">${D(e.fees)}</b>
+    <span class="s"><b class="up">${p(e.fees)}</b> sobre lo que puse</span></div>
+   <div class="tot"><span class="k">Resultado</span>
+    <b class="${e.res>=0?"up":"dn"}">${S(e.res)}</b>
+    <span class="s"><b class="${e.res>=0?"up":"dn"}">${p(e.res)}</b> · comisiones menos caída</span></div>
+  </div>
+  <p class="cm">La abrí y la cerré <b>${e.n===1?"una vez":e.n+" veces"}</b> con ese mismo dinero: cada
+   vez que se salía de rango la cerraba y volvía a entrar. Debajo está el detalle de cada una.
+   ${e.hodl!==0?`Sumando ciclo a ciclo, frente a tener esas monedas quietas la pool fue
+   <b class="${e.hodl>=0?"up":"dn"}">${D(Math.abs(e.hodl))} ${e.hodl>=0?"mejor":"peor"}</b>.`:""}</p>
   <p class="ap r-${r}"><b>Lo que me llevo:</b> ${ap}</p>
  </div>`;
 }
@@ -557,9 +567,9 @@ function cadena(e){
 }
 
 function hero(){
- const L=lineas(), pico=capitalDeVerdad();
- const ini=pico.cap;
- const fees=sum(C,c=>c.fees), precio=sum(C,c=>c.pnl), res=fees+precio;
+ const L=lineas();
+ const ini=sum(L,e=>e.ini) || 1;
+ const fees=sum(L,e=>e.fees), precio=sum(L,e=>e.dif), res=fees+precio;
  const vh=sum(C,c=>c.hodl||0);
  const pen=sum(AB,d=>d.fpen), cob=fees-pen;
  const dentro=sum(AB,d=>d.valor);
@@ -576,9 +586,9 @@ function hero(){
     <b>${D(cob)}</b> ya están en la wallet y <b>${D(pen)}</b> siguen dentro.</p></div>
 
   <div><p class="rot">Lo que se llevó el precio</p>
-   <div class="n dn">${D(precio)}</div>
-   <p class="d">Las monedas han bajado y eso resta. Incluye el descuadre de tener el dinero dentro de
-    un rango en vez de quieto.</p></div>
+   <div class="n ${precio>=0?"up":"dn"}">${S(precio)}</div>
+   <p class="d">Puse <b>${D(ini,0)}</b> entre todas y hoy valen <b>${D(ini+precio,0)}</b>:
+    las monedas han bajado y eso resta.</p></div>
 
   <div><p class="rot">Resultado del año</p>
    <div class="n ${res>=0?"up":"dn"}">${S(res)}</div>
@@ -591,8 +601,8 @@ function hero(){
     <b>${D(Math.abs(vh),0)}</b> ${vh>=0?"por debajo":"por encima"} de donde estoy.</p></div>`;
 
  /* El porqué, en tres pasos y con el reparto por tramo. */
- const T={bajo:{f:0,p:0,n:0,c:new Set()},medio:{f:0,p:0,n:0,c:new Set()},alto:{f:0,p:0,n:0,c:new Set()}};
- for(const c of C){ const t=T[riesgoDe(c.pool)]; t.f+=c.fees; t.p+=c.pnl; t.n++; t.c.add(c.cad); }
+ const T={bajo:{f:0,p:0,n:0,c:0},medio:{f:0,p:0,n:0,c:0},alto:{f:0,p:0,n:0,c:0}};
+ for(const e of L){ const t=T[riesgoDe(e.uno)]; t.f+=e.fees; t.p+=e.dif; t.n+=e.n; t.c++; }
  const eti={bajo:"Bajo riesgo",medio:"Riesgo medio",alto:"Alto riesgo"};
  const sub={bajo:"la cripto que tengo en cartera",medio:"acciones y proyectos que no tengo",
             alto:"nada que quiera tener: entrar y salir"};
@@ -607,7 +617,7 @@ function hero(){
    <div><span class="p">1</span><span class="t">Las comisiones me dieron</span>
     <b class="up">${S(fees)}</b></div>
    <div><span class="p">2</span><span class="t">La caída del precio me quitó</span>
-    <b class="dn">${S(precio)}</b></div>
+    <b class="${precio>=0?"up":"dn"}">${S(precio)}</b></div>
    <div class="tot"><span class="p">=</span><span class="t">Resultado del año</span>
     <b class="${res>=0?"up":"dn"}">${S(res)}</b></div>
   </div>
@@ -623,7 +633,7 @@ function hero(){
      <div class="rl"><i></i><b>${eti[t]}</b><s>${sub[t]}</s>
       <span class="rn">${D(x.f,0)} <em>${n2(x.f/fees*100,0)} % del total</em></span></div>
      <div class="rb"><i style="width:${w}%"></i></div>
-     <div class="rr">${x.c.size} pools · ${x.n} ciclos ·
+     <div class="rr">${x.c} pools · ${x.n} ciclos ·
       resultado <b class="${r>=0?"up":"dn"}">${S(r,0)}</b></div>
     </div>`;}).join("")}</div>
   <p class="porq">${mejor==="medio"
