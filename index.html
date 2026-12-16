@@ -401,6 +401,11 @@ function cadena(e){
   ant=sali;
  }
  const dif=e.fin-e.ini;
+ let saque=0, meti=0, prev=null;
+ for(const c of cs){
+  if(prev!==null){ const x=c.dep-prev; if(x>5) meti+=x; else if(x<-5) saque+=-x; }
+  prev=c.dep+c.fees+c.pnl;
+ }
  return `<details class="pl" data-k="${esc(e.clave)}">
   <summary class="plh">${duo(e.uno,"m32")}
    <div><b>${esc(e.par)}</b><s>${esc(e.proto)} · ${esc(e.cartera)}</s></div>
@@ -420,7 +425,8 @@ function cadena(e){
    <div><span class="k">Puse al principio</span><span class="v go">${D(e.ini)}</span></div>
    <div><span class="k">${e.abierta?"Tengo ahora":"Acabé con"}</span>
     <span class="v ${e.fin>=e.ini?"up":"dn"}">${D(e.fin)}</span>
-    <span class="s">${S(dif,0)} · ${n2(dif/e.ini*100,1)} %</span></div>
+    <span class="s">${S(dif,0)} sobre lo que puse${
+      saque>5||meti>5?`, pero por el camino ${saque>meti?`saqué ${D(saque-meti,0)}`:`metí ${D(meti-saque,0)}`}`:""}</span></div>
    <div><span class="k">Comisiones cobradas</span><span class="v up">${D(e.fees)}</span>
     <span class="s">${n2(e.fees/e.ini*100,1)} % de lo que puse</span></div>
    <div><span class="k">Resultado total</span><span class="v ${e.res>=0?"up":"dn"}">${S(e.res)}</span>
@@ -960,7 +966,7 @@ async function refrescar(){
     return {s:t.s, q:t.q, v:t.q*p};
   }) : [];
   const quieto = pr.reduce((a,t)=>a+t.v,0);
-  const t0 = s.meta.t0 || viejo.t0 || 0;
+  const t0 = viejo.t0 || s.meta.t0 || 0;
   const dias = t0 ? (Date.now()/1000-t0)/86400 : 0;
   // si el pool está topado en el borde de su rango, su precio no es el de mercado
   const brecha = s.d.pool>0 ? Math.abs(s.precioReal - s.d.pool)/s.d.pool : 0;
@@ -983,10 +989,17 @@ async function refrescar(){
 
  // sustituimos la lista de abiertas y los ciclos abiertos que la acompañan
  AB.length=0; AB.push(...nuevas.filter(deVerdad));
+ /* Al rehacer los ciclos abiertos hay que conservar de qué cadena de capital
+    vienen, o se quedarían sueltos y la historia de la pool se partiría. */
+ const cads={};
+ for(const c of C) if(c.abierta) cads[c.pool+"·"+c.cartera]={cad:c.cad, cadnom:c.cadnom};
  for(let i=C.length-1;i>=0;i--) if(C[i].abierta) C.splice(i,1);
- for(const d of AB) C.push({pool:d.par, cartera:d.cartera, proto:d.proto, red:d.red,
+ for(const d of AB){
+  const v=cads[d.par+"·"+d.cartera] || {};
+  C.push({pool:d.par, cartera:d.cartera, proto:d.proto, red:d.red,
    t0:d.t0, t1:0, dep:d.dep, fees:d.fcob+d.fpen, pnl:d.valor+d.ret-d.dep,
-   hodl:d.hodl||0, abierta:true});
+   hodl:d.hodl||0, abierta:true, cad:v.cad, cadnom:v.cadnom || d.par});
+ }
  window.__errVivo = errores.join(" · ") || null;
  return AB.length;
 }
