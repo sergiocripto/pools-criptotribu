@@ -806,12 +806,14 @@ function abiertas(){
 function avisarAlto(){
  if(window.parent===window) return;
  let ultimo=0;
+ /* Medimos el componente, no el documento: el scrollHeight del documento
+    crece con el alto del iframe y se entra en un bucle que no para. */
  const manda=()=>{
-  const a=Math.ceil(document.documentElement.scrollHeight);
-  if(Math.abs(a-ultimo)>8){ ultimo=a; parent.postMessage({pools:"alto",alto:a},"*"); }
+  const a=Math.ceil(anf.getBoundingClientRect().height)+2;
+  if(a>200 && Math.abs(a-ultimo)>8){ ultimo=a; parent.postMessage({pools:"alto",alto:a},"*"); }
  };
  manda();
- new ResizeObserver(manda).observe(document.documentElement);
+ new ResizeObserver(manda).observe(anf);
  raiz.addEventListener("toggle",()=>setTimeout(manda,60),true);
  setInterval(manda,1500);
 }
