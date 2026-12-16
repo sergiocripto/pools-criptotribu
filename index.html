@@ -136,6 +136,7 @@ const CSS_RIESGO = `
  text-transform:uppercase;color:var(--t2)}
 .plres .v{display:block;font-family:var(--mo);font-size:16px;margin-top:4px;
  font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.trr .s2{display:block;font-size:9.5px;color:var(--t2);margin-top:4px;font-family:var(--mo)}
 .plres .s{display:block;font-size:10.5px;color:var(--t2);margin-top:5px;line-height:1.45}
 .vacio{margin-top:15px;padding:12px 14px;border:1px dashed var(--ln);border-radius:10px;
  font-size:12px;color:var(--t2)}
@@ -242,23 +243,24 @@ const RIESGO_ACTIVO = {
 
 const ORDEN_R = {bajo:0, medio:1, alto:2};
 const TRAMOS = [
- {id:"bajo", nom:"Bajo riesgo", eti:"cripto que ya tengo en cartera",
-  txt:`Solana, Hype, Bitcoin, Ethereum: <b>la base de mi portafolio</b>. Son activos en los que
-   confío a medio y largo plazo, así que <b>no me fijo tanto en lo que valen en dólares</b> cada día.
-   Cuando una se sale de rango la cierro y <b>la vuelvo a montar con los mismos activos</b>, una y
-   otra vez: no es dinero nuevo, es el mismo capital reciclado. Lo que busco es que no paren de
-   generar comisiones mientras los tengo.`},
- {id:"medio", nom:"Riesgo medio", eti:"no forman parte de mi cartera",
-  txt:`Acciones tokenizadas y proyectos en los que <b>no tengo tanta confianza</b> como para
-   holdearlos. Aquí el objetivo es otro: generar el mayor número de comisiones posible. Y tengo
-   libertad para moverme — si una pool paga menos, se sale de rango o ya ha dado lo suficiente,
-   <b>la cierro y abro otra de la misma categoría</b>. No tengo que mantenerla como las de abajo.`},
- {id:"alto", nom:"Alto riesgo", eti:"alta volatilidad, nunca van a cartera",
-  txt:`Aquí entro sabiendo que <b>puedo salir con pérdidas grandes</b>. Son activos que no voy a
-   tener nunca en cartera y que se mueven muchísimo. Si la pool se sale de rango se me convierte
-   todo en la moneda más débil, y ahí es donde duele. La forma de trabajarlas es ir
-   <b>recogiendo las comisiones y pasarlas a USDC</b>: así, si el precio se cae, lo que ya he
-   cobrado está a salvo. El objetivo es exprimirlas el tiempo que duren.`},
+ {id:"bajo", nom:"Bajo riesgo", eti:"activos que tendría a largo plazo igualmente",
+  txt:`Solana, Hype, Bitcoin, Ethereum: <b>activos que iba a tener a largo plazo de todas formas</b>.
+   Por eso aquí <b>no me fijo tanto en la cantidad en dólares</b>: lo que quiero es seguir acumulando
+   esas monedas y que mientras tanto no paren de pagarme comisiones. Cuando una se sale de rango la
+   cierro y <b>la vuelvo a montar con los mismos activos</b>, una y otra vez: no es dinero nuevo, es
+   el mismo capital reciclado.`},
+ {id:"medio", nom:"Riesgo medio", eti:"proyectos en los que confío pero que no tengo en cartera",
+  txt:`Proyectos en los que confío pero que <b>no forman parte de mi portafolio</b>: acciones
+   tokenizadas o proyectos de narrativa. La diferencia con los de abajo es la <b>flexibilidad</b>: si
+   una pool paga menos rentabilidad, se sale de rango o deja de parecerme atractiva, <b>la cierro y
+   abro otra de la misma categoría</b>. No tengo que mantenerla.`},
+ {id:"alto", nom:"Alto riesgo", eti:"ni los tengo ni los quiero: horas o pocos días dentro",
+  txt:`Pools de activos que <b>no tengo en cartera ni pienso tener</b>, para mantener <b>unas horas o
+   como mucho unos días</b>. Aquí me fijo <b>exclusivamente en los dólares</b>, porque no son monedas
+   que quiera acumular. Las uso porque en un momento dado se están intercambiando muchísimo, y el
+   objetivo es <b>generar el mayor número de comisiones posible</b> mientras dure. Si la pool se sale
+   de rango se me convierte todo en la moneda más débil, así que voy recogiendo las comisiones y
+   pasándolas a USDC: lo cobrado ya no me lo quita una caída.`},
 ];
 function riesgoDe(par){
  const sueltos = String(par).split("/").filter(s=>!ESTABLES.has(s));
@@ -365,6 +367,7 @@ function tablaLineas(){
   if(!g.length) return "";
   const fees=sum(g,e=>e.fees), res=sum(g,e=>e.res), vh=sum(g,e=>e.hodl);
   const cap=Math.max(...g.map(e=>e.capmax));
+  const capIni=sum(g,e=>e.ini) || 1;      // lo que puse al arrancar cada cadena de este tramo
   return `<div class="tr r-${t.id}">
    <div class="trc2">
     <div class="trh"><i></i><b>${eti[t.id]}</b>
@@ -374,10 +377,14 @@ function tablaLineas(){
       t.id==="bajo"?` Estas las voy <b>rehaciendo siempre con los mismos activos</b>: son monedas en las
       que confío a medio y largo plazo, así que no me fijo tanto en lo que valen en dólares cada día.`:""}</p>
     <div class="trr">
-     <div><span class="k">Lo más que metí</span><span class="v go">${D(cap,0)}</span></div>
-     <div><span class="k">Comisiones</span><span class="v up">${D(fees)}</span></div>
-     <div><span class="k">Resultado</span><span class="v ${res>=0?"up":"dn"}">${S(res)}</span></div>
-     <div><span class="k">Frente a HOLD</span><span class="v ${vh>=0?"up":"dn"}">${S(vh)}</span></div>
+     <div><span class="k">Inversión inicial</span><span class="v go">${D(capIni,0)}</span>
+      <span class="s2">lo más en una sola: ${D(cap,0)}</span></div>
+     <div><span class="k">Comisiones</span><span class="v up">${n2(fees/capIni*100,1)} %</span>
+      <span class="s2">${D(fees)} sobre lo que puse</span></div>
+     <div><span class="k">Resultado</span><span class="v ${res>=0?"up":"dn"}">${S(res)}</span>
+      <span class="s2">${n2(res/capIni*100,1)} %</span></div>
+     <div><span class="k">Frente a HOLD</span><span class="v ${vh>=0?"up":"dn"}">${S(vh)}</span>
+      <span class="s2">${n2(vh/capIni*100,1)} %</span></div>
     </div>
    </div>
    ${g.map(e=>cadena(e)).join("")}
@@ -506,51 +513,58 @@ function cadena(e){
 
 function hero(){
  const L=lineas(), pico=capitalDeVerdad();
+ const ini=pico.cap;                                  // lo que de verdad puse
  const fees=sum(C,c=>c.fees), res=fees+sum(C,c=>c.pnl), vh=sum(C,c=>c.hodl||0);
  const pen=sum(AB,d=>d.fpen), cob=fees-pen;
- const t0=Math.min(...C.map(c=>c.t0));
- const vale=pico.cap+res, quieto=pico.cap+res-vh;
+ const vale=ini+res, quieto=vale-vh;
+ const dentro=sum(AB,d=>d.valor);
+ const pct=v=>n2(v/ini*100,1)+" %";
 
- $("intro").innerHTML=`Todas las pools de liquidez que he abierto en 2026, con el dinero que
-  puse, lo que he ido haciendo con él y las comisiones que ha generado. <b>El capital no se suma entre
-  pools</b>: cierro una y abro otra con lo mismo, así que lo que cuenta es cuánto llegó a estar dentro
-  a la vez. Se actualiza solo cada cinco minutos leyendo la blockchain.`;
+ $("intro").innerHTML=`Todas las pools de liquidez que he abierto en 2026. <b>El capital no se suma
+  entre pools</b>: cierro una y abro otra con lo mismo, así que lo que cuenta es cuánto llegó a estar
+  dentro a la vez. Y lo importante no son los dólares sueltos, sino <b>el porcentaje que han dejado
+  las comisiones</b> sobre ese dinero. Se actualiza solo cada cinco minutos leyendo la blockchain.`;
 
  $("tira").innerHTML=`
-  <div><p class="rot">Valor ahora</p>
+  <div><p class="rot">Inversión inicial</p>
+   <div class="n go">${D(ini)}</div>
+   <p class="d">Lo máximo que llegó a estar dentro <b>a la vez</b>, el ${fl(pico.cuando)}.
+    <b>${L.length} pools</b> en <b>${C.length} ciclos</b> con ese mismo dinero.</p></div>
+
+  <div><p class="rot">Lo que vale hoy</p>
    <div class="n ${res>=0?"up":"dn"}">${D(vale)}</div>
-   <p class="d"><b class="${res>=0?"up":"dn"}">${S(res)} (${n2(res/pico.cap*100,1)} %)</b>
-    sobre el dinero que puse, contando lo que sigue dentro y lo que ya saqué</p></div>
-  <div><p class="rot">Dinero que puse</p>
-   <div class="n go">${D(pico.cap)}</div>
-   <p class="d">Desde el ${fl(t0)} · <b>${L.length} pools</b> en <b>${C.length} ciclos</b>:
-    lo máximo que llegó a estar dentro a la vez, el mismo dinero reciclado</p></div>
+   <p class="d"><b class="${res>=0?"up":"dn"}">${S(res)} · ${res>=0?"+":""}${pct(res)}</b>
+    sobre lo que puse, contando lo que sigue dentro y lo que ya saqué.
+    Ahora mismo hay <b>${D(dentro,0)}</b> trabajando en ${AB.length} pools abiertas.</p></div>
+
   <div><p class="rot">Comisiones generadas</p>
-   <div class="n up">${S(fees)}</div>
-   <p class="d">${D(cob)} ya cobradas y ${D(pen)} aún dentro de las pools abiertas.
-    Son el <b>${n2(fees/pico.cap*100,1)} %</b> del capital.</p></div>
+   <div class="n up">${pct(fees)}</div>
+   <p class="d"><b class="up">${D(fees)}</b> sobre la inversión inicial. Es lo que de verdad pagan
+    las pools, pase lo que pase con el precio. ${D(cob)} ya cobradas y ${D(pen)} aún dentro.</p></div>
+
   <div><p class="rot">Frente a no hacer nada</p>
-   <div class="n ${vh>=0?"up":"dn"}">${S(vh)}</div>
-   <p class="d">Con los mismos tokens quietos en la wallet tendría <b>${D(quieto,0)}</b>;
-    haciendo pools tengo <b>${D(vale,0)}</b>.</p></div>`;
+   <div class="n ${vh>=0?"up":"dn"}">${S(vh,0)}</div>
+   <p class="d"><b class="${vh>=0?"up":"dn"}">${vh>=0?"+":""}${pct(vh)}</b> sobre la inversión inicial.
+    Con los mismos tokens quietos tendría <b>${D(quieto,0)}</b>; con las pools, <b>${D(vale,0)}</b>.</p></div>`;
 
  const F=v=>`<b class="${v>=0?"up":"dn"}">${S(v)}</b>`;
  const precio=res-fees;
  $("vsbarras").innerHTML=`
   <div class="desg">
    <div class="dl"><span>Las comisiones dejaron</span><i></i>${F(fees)}</div>
-   <p class="dp">Es lo que pagan los que operan contra mis pools. La parte que de verdad gano por
-    poner el dinero a trabajar.</p>
+   <p class="dp">Un <b class="up">${pct(fees)}</b> sobre la inversión inicial. Es lo que pagan los que
+    operan contra mis pools: la parte que de verdad gano por poner el dinero a trabajar.</p>
    <div class="dl"><span>El precio de los activos se llevó</span><i></i>${F(precio)}</div>
-   <p class="dp">Lo que se mueve el valor de las fichas mientras están dentro, incluido el descuadre
-    de tenerlas en un rango. Han bajado Solana, Hype, Bitcoin y Ethereum.</p>
+   <p class="dp">Un ${pct(precio)} sobre la inversión inicial. Es lo que se mueve el valor de las
+    fichas mientras están dentro, incluido el descuadre de tenerlas en un rango.</p>
    <div class="dl tot"><span>Resultado en 2026</span><i></i>${F(res)}</div>
-   <p class="dp">Un <b class="${res>=0?"up":"dn"}">${n2(res/pico.cap*100,1)} %</b> sobre los
-    ${D(pico.cap,0)} que llegaron a estar dentro a la vez el ${fl(pico.cuando)}.</p>
+   <p class="dp">Un <b class="${res>=0?"up":"dn"}">${res>=0?"+":""}${pct(res)}</b> sobre los
+    ${D(ini,0)} que llegaron a estar dentro a la vez.</p>
   </div>
   <p class="vsn">Casi todo lo que he ganado son <b>comisiones</b>: por precio voy
-   <b class="${precio>=0?"up":"dn"}">${S(precio,0)}</b>. Y de las ${D(fees)} de comisiones,
-   <b>${D(pen)}</b> siguen sin cobrar dentro de las pools abiertas.</p>`;
+   <b class="${precio>=0?"up":"dn"}">${S(precio,0)}</b>. Por eso miro el porcentaje de comisiones y no
+   el saldo en dólares, sobre todo en las de bajo riesgo, donde lo que quiero es acumular el activo y
+   no el dólar.</p>`;
 }
 
 
