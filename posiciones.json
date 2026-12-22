@@ -1,0 +1,30 @@
+{
+ "generado": "2026-12-22T13:20:13Z",
+ "billetera": "EWgXmKS4WorofDPFnmahqe7CGK9HpJLdpJgw2XxoiU9s",
+ "posiciones": [
+  {
+   "tipo": "orca",
+   "par": "AMZNx/USDC",
+   "pos": "3jJRqtuKRD8CSVWkenEggfhrvadmboVTN16ni4VgvgnM",
+   "cartera": "Phantom",
+   "red": "solana",
+   "proto": "Orca"
+  },
+  {
+   "tipo": "orca",
+   "par": "SOL/USDC",
+   "pos": "3bRQMWjGGKHC9vPe8HEcEXdxrmJ9SYjHqYeEztxUeR98",
+   "cartera": "Phantom",
+   "red": "solana",
+   "proto": "Orca"
+  },
+  {
+   "tipo": "orca",
+   "par": "cbBTC/USDC",
+   "pos": "HZV4s2EX9GzgFVT39bUjTEKSQp1X1KPAGeUHz3j8PyRw",
+   "cartera": "Phantom",
+   "red": "solana",
+   "proto": "Orca"
+  }
+ ]
+}
