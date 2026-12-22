@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mis pools de liquidez · Criptotribu</title>
+<style>
+ html,body{margin:0;padding:0;background:#06080C}
+ body{padding:18px 14px}
+ @media(max-width:620px){body{padding:10px 6px}}
+</style>
+</head><body>
+<div id="pools-alumnos"></div>
+<script>
+(function(){
+"use strict";
+const CSS_APP = "\n:host{display:block;\n --f0:#06080C;--f1:#0C1017;--f2:#131924;--f3:#1A2231;--ln:#212938;\n --t0:#EFF2F7;--t1:#909DB4;--t2:#57647B;\n --ac:#2DD4A7;--or:#F3BD08;--rj:#FF5C70;--vi:#9B6BFF;\n --sa:system-ui,-apple-system,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;\n --mo:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\n background:radial-gradient(1100px 460px at 18% -8%,#0C2B26 0%,transparent 56%),\n            radial-gradient(850px 400px at 90% 0%,#1A1033 0%,transparent 52%),var(--f0);\n color:var(--t0);font-family:var(--sa);font-size:15px;line-height:1.55;text-align:left;\n border-radius:18px;padding:30px 26px 36px;max-width:1240px;margin:0 auto;-webkit-font-smoothing:antialiased}\n*,*::before,*::after{box-sizing:border-box} p{margin:0}\n.rot{font-family:var(--mo);font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--t2);margin:0}\n.up{color:var(--ac)} .dn{color:var(--rj)} .go{color:var(--or)}\n\n.cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;\n padding-bottom:20px;border-bottom:1px solid var(--ln)}\n.cab h1{font-size:23px;font-weight:650;letter-spacing:-.3px;margin:0}\n.cab .sb{font-family:var(--mo);font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;color:var(--t2)}\n.gota{width:32px;height:32px;border-radius:11px;background:linear-gradient(140deg,var(--ac),#13856A);\n display:grid;place-items:center;font-size:17px}\n.mk{display:flex;align-items:center;gap:12px}\n.sell{font-family:var(--mo);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--t2);text-align:right}\n\n/* ---- el formulario ---- */\n.intro{font-size:13.5px;color:var(--t1);line-height:1.65;max-width:720px;margin:22px 0 0}\n.intro b{color:var(--t0)}\n.caja{background:var(--f1);border:1px solid var(--ln);border-radius:16px;padding:22px 24px;margin-top:18px}\n.caja label{display:block;font-family:var(--mo);font-size:9.5px;letter-spacing:.13em;\n text-transform:uppercase;color:var(--t2);margin-bottom:9px}\n.caja textarea{width:100%;min-height:92px;padding:13px 15px;border-radius:11px;border:1px solid var(--ln);\n background:var(--f0);color:var(--t0);font-family:var(--mo);font-size:13px;line-height:1.7;resize:vertical}\n.caja textarea:focus{outline:none;border-color:var(--ac)}\n.pista{font-size:11.5px;color:var(--t2);margin-top:9px;line-height:1.55}\n.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}\n.btn{padding:12px 22px;border-radius:11px;border:0;cursor:pointer;font-family:var(--sa);\n font-size:14px;font-weight:700;background:linear-gradient(140deg,var(--ac),#13856A);color:#04120E;\n transition:filter .15s}\n.btn:hover{filter:brightness(1.08)} .btn:disabled{opacity:.5;cursor:default}\n.btn2{background:none;border:1px solid var(--ln);color:var(--t1);font-weight:500}\n.btn2:hover{border-color:var(--t2);filter:none}\n.aviso{margin-top:13px;padding:11px 14px;border-radius:10px;font-size:12.5px;line-height:1.55}\n.aviso.mal{background:rgba(255,92,112,.1);border:1px solid rgba(255,92,112,.3);color:#FFB3BC}\n.aviso.ok{background:rgba(45,212,167,.08);border:1px solid rgba(45,212,167,.25);color:var(--t1)}\n\n/* ---- resultados ---- */\n.tira{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--ln);border-radius:16px;\n background:linear-gradient(170deg,rgba(19,25,36,.8),rgba(12,16,23,.6));overflow:hidden;margin-top:20px}\n@media(max-width:900px){.tira{grid-template-columns:1fr 1fr}}\n@media(max-width:520px){.tira{grid-template-columns:1fr}}\n.tira > div{padding:20px 22px;border-right:1px solid var(--ln)}\n.tira > div:last-child{border-right:0}\n.tira .n{font-family:var(--mo);font-size:25px;letter-spacing:-.9px;margin-top:9px;font-variant-numeric:tabular-nums}\n.tira .d{font-size:11.5px;color:var(--t1);line-height:1.55;margin-top:8px}\n.tira .d b{color:var(--t0)}\n\n.pan{background:var(--f1);border:1px solid var(--ln);border-radius:16px;padding:20px 22px;margin-top:13px}\n.pcab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}\n\n.rej{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:13px}\n.tx{background:var(--f2);border:1px solid var(--ln);border-radius:18px;padding:19px 21px 21px;\n position:relative;overflow:hidden}\n.tx::before{content:\"\";position:absolute;inset:0 0 auto 0;height:3px;background:var(--ac)}\n.tx.out::before{background:var(--rj)}\n.tx-c{display:flex;align-items:center;gap:13px;flex-wrap:wrap}\n.tx-c .par{font-size:18px;font-weight:650;letter-spacing:-.25px}\n.tx-c .dd{margin-left:auto;font-family:var(--mo);font-size:10px;color:var(--t2)}\n.meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}\n.ins{display:inline-flex;align-items:center;gap:5px;background:var(--f2);border:1px solid var(--ln);\n border-radius:999px;padding:3px 9px;font-family:var(--mo);font-size:10.5px;color:var(--t1)}\n.tx3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:17px}\n.bq{background:var(--f1);border:1px solid var(--ln);border-radius:11px;padding:11px 12px;min-width:0}\n.bl{display:block;font-family:var(--mo);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--t2)}\n.bv{display:block;font-family:var(--mo);font-size:17px;margin-top:4px;font-variant-numeric:tabular-nums}\n.bs{display:block;font-size:10px;color:var(--t2);margin-top:3px}\n\n.rg{margin-top:17px}\n.rgt{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mo);\n font-size:9px;letter-spacing:.12em;text-transform:uppercase}\n.rgt .e{color:var(--t2)}\n.rgb{position:relative;height:34px;margin-top:9px}\n.rgb .via{position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:var(--f1);\n border:1px solid var(--ln)}\n.rgb .banda{position:absolute;top:14px;height:6px;border-radius:3px;\n background:linear-gradient(90deg,rgba(45,212,167,.35),rgba(45,212,167,.75))}\n.rgb .lim{position:absolute;top:8px;width:2px;height:18px;border-radius:1px;background:var(--t2)}\n.rgb .bola{position:absolute;top:7px;width:20px;height:20px;border-radius:50%;\n background:radial-gradient(circle at 34% 28%,#fff,var(--ac) 62%);\n box-shadow:0 0 0 3px rgba(45,212,167,.22);transform:translateX(-10px);border:1px solid rgba(255,255,255,.4)}\n.rgb .bola.out{background:radial-gradient(circle at 34% 28%,#fff,var(--rj) 62%);\n box-shadow:0 0 0 3px rgba(255,92,112,.22)}\n.rgl{display:flex;justify-content:space-between;font-family:var(--mo);font-size:9.5px;color:var(--t2)}\n.rgl b{color:var(--t0);font-weight:400}\n\n/* ---- el diario ---- */\n.dia{margin-top:15px;padding-top:14px;border-top:1px solid var(--ln)}\n.diab{display:flex;align-items:center;gap:8px;background:none;border:1px dashed var(--ln);\n border-radius:10px;padding:9px 13px;width:100%;cursor:pointer;color:var(--t2);\n font-family:var(--sa);font-size:12px;text-align:left;transition:border-color .15s,color .15s}\n.diab:hover{border-color:var(--or);color:var(--or)}\n.diab b{color:var(--or);font-weight:600}\n.diaT{width:100%;min-height:80px;margin-top:10px;padding:11px 13px;border-radius:10px;\n border:1px solid var(--ln);background:var(--f0);color:var(--t0);font-family:var(--sa);\n font-size:13px;line-height:1.6;resize:vertical}\n.diaT:focus{outline:none;border-color:var(--or)}\n.diaN{font-size:12.5px;color:var(--t1);line-height:1.65;white-space:pre-wrap;\n padding:11px 13px;background:rgba(243,189,8,.06);border-left:2px solid var(--or);\n border-radius:0 10px 10px 0;margin-top:10px}\n.diaF{display:flex;gap:8px;margin-top:9px;align-items:center}\n.diaF .cu{font-family:var(--mo);font-size:9.5px;color:var(--t2);margin-left:auto}\n\ntable{border-collapse:collapse;width:100%}\nth{font-family:var(--mo);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--t2);\n font-weight:400;text-align:right;padding:0 10px 11px 0;white-space:nowrap}\nth:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}\ntd{padding:11px 10px;border-top:1px solid var(--ln);text-align:right;font-family:var(--mo);\n font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}\ntd.par{font-family:var(--sa);font-size:13.5px;font-weight:600}\n.sc{overflow-x:auto}\n.vacio{padding:26px;text-align:center;color:var(--t2);font-size:13px;\n border:1px dashed var(--ln);border-radius:12px}\n.pie{margin-top:34px;padding-top:18px;border-top:1px solid var(--ln);font-size:11.5px;\n color:var(--t2);line-height:1.6;max-width:70ch}\n.cargando{display:inline-block;width:13px;height:13px;border:2px solid var(--ln);\n border-top-color:var(--ac);border-radius:50%;animation:gira .7s linear infinite;vertical-align:-2px}\n@keyframes gira{to{transform:rotate(360deg)}}\n@media(prefers-reduced-motion:reduce){.cargando{animation:none}}\n";
+const MK_APP  = "\n<div class=\"app\">\n <div class=\"cab\">\n  <div class=\"mk\"><div class=\"gota\">\ud83d\udca7</div>\n   <div><div class=\"sb\">Criptotribu \u00b7 herramienta para alumnos</div><h1>Mis pools de liquidez</h1></div></div>\n  <div class=\"sell\"><span id=\"sello\">pega tu direcci\u00f3n para empezar</span></div>\n </div>\n\n <p class=\"intro\">Pega la direcci\u00f3n de tu billetera y te digo <b>c\u00f3mo van tus pools de liquidez</b>:\n  lo que metiste, lo que vale hoy, las comisiones que han generado y qu\u00e9 habr\u00eda pasado si te hubieras\n  quedado quieto. <b>No pido claves privadas ni conecto nada</b>: solo leo lo que ya es p\u00fablico en la\n  blockchain. Y puedes ir apuntando en cada pool por qu\u00e9 la abriste y por qu\u00e9 la cerraste, para\n  acordarte.</p>\n\n <div class=\"caja\">\n  <label for=\"dirs\">Tus direcciones, una por l\u00ednea</label>\n  <textarea id=\"dirs\" spellcheck=\"false\" placeholder=\"0x1234\u2026  (MetaMask, Rabby, cualquiera de EVM)\nEWgX\u2026    (Phantom, Solflare \u2014 Solana)\"></textarea>\n  <p class=\"pista\">La direcci\u00f3n p\u00fablica, la que empieza por <b>0x</b> en MetaMask o la larga de\n   Phantom. Nunca tu frase de recuperaci\u00f3n ni tu clave privada: eso no se comparte con nadie, ni\n   conmigo.</p>\n  <div class=\"fila\">\n   <button class=\"btn\" id=\"ver\">Ver mis pools</button>\n   <button class=\"btn btn2\" id=\"limpiar\">Empezar de cero</button>\n   <button class=\"btn btn2\" id=\"bajar\">Guardar mi diario</button>\n   <button class=\"btn btn2\" id=\"subir\">Recuperar mi diario</button>\n   <input type=\"file\" id=\"fich\" accept=\"application/json\" style=\"display:none\">\n  </div>\n  <div id=\"recado\"></div>\n </div>\n\n <div id=\"salida\"></div>\n\n <div class=\"pie\" id=\"pie\"></div>\n</div>\n";
+const anf  = document.getElementById("pools-alumnos");
+const raiz = anf.attachShadow({mode:"open"});
+raiz.innerHTML = "<style>"+CSS_APP+"</style>"+MK_APP;
+
+/* ===================================================================
+   Mis pools de liquidez · herramienta para alumnos de Criptotribu
+   Lee lo que ya es público en la blockchain a partir de una dirección.
+   Nunca pide claves privadas ni conecta la billetera.
+   =================================================================== */
+
+/* Cuando esté montada la función de Vercel, aquí va su dirección y las
+   pools de Solana empiezan a funcionar solas. Vacío = solo EVM. */
+const PROXY_SOLANA = "";
+
+const LLAVE_DIARIO = "criptotribu-diario-pools";
+const LLAVE_DIRS   = "criptotribu-mis-direcciones";
+
+const $  = i => raiz.getElementById(i);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const n2 = (v,d) => (v||0).toLocaleString("es-ES",{minimumFractionDigits:d??2,maximumFractionDigits:d??2});
+const D  = (v,d) => n2(v,d)+" $";
+const S  = (v,d) => ((v||0)>=0?"+":"−")+n2(Math.abs(v||0),d)+" $";
+const M  = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const fd = t => { const d=new Date(t*1000); return d.getUTCDate()+" "+M[d.getUTCMonth()]+" "+d.getUTCFullYear(); };
+const dias = (a,b) => Math.max(1, Math.round(((b||Date.now()/1000)-a)/86400));
+const sum  = (a,f) => a.reduce((s,x)=>s+(f(x)||0),0);
+const fmt  = v => v>=1000?n2(v,0):v>=1?n2(v,4):(v||0).toLocaleString("es-ES",{maximumSignificantDigits:4});
+
+/* ---------- el diario, guardado en el navegador del alumno ---------- */
+function leerDiario(){
+ try{ return JSON.parse(localStorage.getItem(LLAVE_DIARIO)||"{}"); }catch(e){ return {}; }
+}
+function guardarNota(id, texto){
+ const d = leerDiario();
+ if(texto && texto.trim()) d[id] = {texto:texto.trim(), cuando:Date.now()};
+ else delete d[id];
+ try{ localStorage.setItem(LLAVE_DIARIO, JSON.stringify(d)); }catch(e){
+  recado("No he podido guardar la nota: puede que tengas el almacenamiento del navegador lleno o bloqueado.","mal");
+ }
+}
+
+/* ---------- qué clase de dirección es ---------- */
+const esEVM    = d => /^0x[0-9a-fA-F]{40}$/.test(d);
+const esSolana = d => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(d) && !d.startsWith("0x");
+
+/* ---------- pedir las pools de EVM a Krystal ---------- */
+const usd    = a => (a||[]).reduce((s,y)=>s+(((y.quotes||{}).usd||{}).value||0),0);
+const fichas = a => (a||[]).map(y=>({s:((y.token||{}).symbol)||"?",
+  q:Number(y.balance||0)/10**(((y.token||{}).decimals)||18),
+  v:(((y.quotes||{}).usd||{}).value)||0}));
+
+async function pedirKrystal(dir, estado){
+ const ac = new AbortController(), reloj = setTimeout(()=>ac.abort(), 20000);
+ try{
+  const r = await fetch(`https://api.krystal.app/all/v1/lp/userPositions?addresses=${dir}&positionStatus=${estado}`,
+                        {signal:ac.signal});
+  if(!r.ok) throw new Error("Krystal respondió "+r.status);
+  return (await r.json()).positions || [];
+ } finally { clearTimeout(reloj); }
+}
+
+function normalizar(p, dir){
+ const pool = p.pool || {};
+ let proy = pool.project; if(proy && typeof proy==="object") proy = proy.name;
+ const todas = fichas(p.currentAmounts);
+ const cur   = todas.filter(t=>t.q>0||t.v>0);
+ const prov  = fichas(p.providedAmounts).filter(t=>t.q>0||t.v>0);
+ const par   = (todas.length?todas:prov).map(t=>t.s).join("/") || "?";
+ const cob   = usd(p.feesClaimed)+usd(p.farmRewardsClaimed);
+ const pen   = usd(p.feePending)+usd(p.farmRewardsPending);
+ const dep   = p.totalDepositValue||0;
+ const ret   = p.totalWithdrawValue||0;
+ const valor = p.currentPositionValue||0;
+ const quieto = prov.reduce((a,t)=>a+t.v,0);
+ return {
+  id: `${p.chainName}:${p.tokenId}`,
+  par, proto: proy||"—", red: p.chainName, dir,
+  t0: p.createdTime || p.openedTime || 0,
+  t1: p.closedTime || 0,
+  abierta: !p.closedTime,
+  dep, ret, valor, cob, pen, comis: cob+pen,
+  res: valor + ret + cob + pen - dep,
+  hodl: quieto>0 ? (valor+ret+cob+pen) - quieto : null,
+  pmin: p.minPrice||null, pmax: p.maxPrice||null, pnow: pool.price||null,
+  cur, prov,
+ };
+}
+
+/* ---------- Solana, cuando esté la función de Vercel ---------- */
+async function pedirSolana(dir){
+ if(!PROXY_SOLANA) return {posiciones:[], motivo:"sin-proxy"};
+ try{
+  const r = await fetch(`${PROXY_SOLANA}?wallet=${encodeURIComponent(dir)}`);
+  if(!r.ok) throw new Error("el lector de Solana respondió "+r.status);
+  const j = await r.json();
+  return {posiciones: j.posiciones||[], motivo:null};
+ }catch(e){ return {posiciones:[], motivo:e.message}; }
+}
+
+/* ---------- ¿está dentro del rango? ---------- */
+const enRango = d => (d.pmin!=null && d.pmax!=null && d.pnow!=null)
+  ? (d.pnow>=d.pmin && d.pnow<=d.pmax) : true;
+
+/* ---------- pintar ---------- */
+function barra(d){
+ if(d.pmin==null||d.pmax==null||d.pnow==null) return "";
+ const lo=d.pmin, hi=d.pmax, pr=d.pnow, dentro=enRango(d);
+ const m=(hi-lo)*.25, a=Math.min(lo-m, pr-m*.3), b=Math.max(hi+m, pr+m*.3);
+ const X=v=>Math.max(0,Math.min(100,(v-a)/(b-a)*100));
+ return `<div class="rg">
+  <div class="rgt"><span class="e">Rango de la posición</span>
+   <span class="${dentro?"up":"dn"}">${dentro?"dentro":"fuera"}</span></div>
+  <div class="rgb"><i class="via"></i>
+   <i class="banda" style="left:${X(lo)}%;width:${X(hi)-X(lo)}%"></i>
+   <i class="lim" style="left:${X(lo)}%"></i><i class="lim" style="left:${X(hi)}%"></i>
+   <i class="bola ${dentro?"":"out"}" style="left:${X(pr)}%"></i></div>
+  <div class="rgl"><span>${fmt(lo)}</span><span><b>${fmt(pr)}</b> ahora</span><span>${fmt(hi)}</span></div>
+ </div>`;
+}
+
+function diario(id){
+ const n = leerDiario()[id];
+ if(n) return `<div class="dia" data-dia="${esc(id)}">
+   <div class="diaN">${esc(n.texto)}</div>
+   <div class="diaF"><button class="btn btn2 editar" type="button">Cambiar la nota</button>
+    <span class="cu">apuntado el ${new Date(n.cuando).toLocaleDateString("es-ES")}</span></div></div>`;
+ return `<div class="dia" data-dia="${esc(id)}">
+   <button class="diab editar" type="button">✎ <b>Apuntar en mi diario</b> — por qué la abrí, qué espero, qué aprendí</button></div>`;
+}
+
+function tarjeta(d){
+ const roi = d.dep>0 ? d.res/d.dep*100 : null;
+ return `<div class="tx ${enRango(d)?"":"out"}">
+  <div class="tx-c"><div><div class="par">${esc(d.par)}</div>
+   <div class="meta"><span class="ins">${esc(d.proto)}</span><span class="ins">${esc(d.red)}</span></div></div>
+   <div class="dd">${dias(d.t0,d.t1)} d</div></div>
+  <div class="tx3">
+   <div class="bq"><span class="bl">Vale ahora</span><span class="bv ${d.valor>=d.dep?"up":"dn"}">${D(d.valor)}</span>
+    <span class="bs">${d.dep>0?`metí ${D(d.dep,0)}`:"no consta lo que metí"}</span></div>
+   <div class="bq"><span class="bl">Comisiones</span><span class="bv up">${D(d.comis)}</span>
+    <span class="bs">${d.pen>0?`${D(d.pen,0)} sin cobrar`:"todo cobrado"}</span></div>
+   <div class="bq"><span class="bl">Resultado</span>
+    <span class="bv ${d.res>=0?"up":"dn"}">${S(d.res)}</span>
+    <span class="bs">${roi!=null?`${n2(roi,1)} % sobre lo que metí`:"—"}</span></div>
+  </div>
+  ${barra(d)}
+  ${d.hodl!=null?`<div class="bs" style="margin-top:13px">Frente a tener esas mismas fichas quietas:
+   <b class="${d.hodl>=0?"up":"dn"}">${S(d.hodl)}</b>${d.hodl<0
+     ? " — quietas habrían ido mejor: al caer el precio, la pool va comprando el activo que baja."
+     : " — la pool salió mejor que no hacer nada."}</div>`:""}
+  ${diario(d.id)}
+ </div>`;
+}
+
+function pintar(pos, fallos){
+ const abiertas = pos.filter(p=>p.abierta).sort((a,b)=>b.t0-a.t0);
+ const cerradas = pos.filter(p=>!p.abierta).sort((a,b)=>b.t1-a.t1);
+ const dep=sum(pos,p=>p.dep), com=sum(pos,p=>p.comis), res=sum(pos,p=>p.res);
+ const conH = pos.filter(p=>p.hodl!=null);
+ const vh = conH.length? sum(conH,p=>p.hodl) : null;
+ const precio = res-com;
+
+ if(!pos.length){
+  $("salida").innerHTML = `<div class="pan"><div class="vacio">
+   No he encontrado ninguna pool de liquidez en esas direcciones.<br>
+   Comprueba que la dirección es la correcta y que has abierto alguna pool con ella.</div></div>`;
+  return;
+ }
+
+ $("salida").innerHTML = `
+  <div class="tira">
+   <div><p class="rot">Comisiones cobradas</p><div class="n up">${D(com)}</div>
+    <p class="d">Es lo que te han pagado por poner el dinero a trabajar, pase lo que pase con el precio.</p></div>
+   <div><p class="rot">Lo que hizo el precio</p><div class="n ${precio>=0?"up":"dn"}">${S(precio)}</div>
+    <p class="d">Lo que se movió el valor de tus fichas mientras estaban dentro, incluido el descuadre del rango.</p></div>
+   <div><p class="rot">Resultado</p><div class="n ${res>=0?"up":"dn"}">${S(res)}</div>
+    <p class="d">Comisiones más lo que hizo el precio${dep>0?`. Un <b>${n2(res/dep*100,1)} %</b> sobre los ${D(dep,0)} que metiste`:""}.</p></div>
+   <div><p class="rot">Frente a no hacer nada</p>
+    <div class="n ${vh==null?"":(vh>=0?"up":"dn")}">${vh==null?"—":S(vh,0)}</div>
+    <p class="d">${vh==null?"No hay datos suficientes para compararlo."
+      :(vh>=0?"Las pools fueron mejor que dejar esas monedas quietas."
+             :"Dejar esas monedas quietas habría ido mejor.")}</p></div>
+  </div>
+
+  ${fallos.length?`<div class="aviso mal" style="margin-top:13px">${fallos.map(esc).join("<br>")}</div>`:""}
+
+  <div class="pan"><div class="pcab"><p class="rot">Las que tienes abiertas</p>
+   <span class="rot">${abiertas.length} · ${D(sum(abiertas,p=>p.valor),0)} dentro</span></div>
+   ${abiertas.length?`<div class="rej">${abiertas.map(tarjeta).join("")}</div>`
+    :`<div class="vacio">Ahora mismo no tienes ninguna pool abierta.</div>`}</div>
+
+  ${cerradas.length?`<div class="pan"><div class="pcab"><p class="rot">Las que ya cerraste</p>
+   <span class="rot">${cerradas.length} · ${S(sum(cerradas,p=>p.res))}</span></div>
+   <div class="sc"><table><thead><tr><th>Pool</th><th>Dónde</th><th>Abrí</th><th>Cerré</th>
+    <th>Metí</th><th>Comisiones</th><th>Resultado</th></tr></thead><tbody>
+    ${cerradas.map(c=>`<tr><td class="par">${esc(c.par)}</td><td>${esc(c.proto)}</td>
+     <td>${c.t0?fd(c.t0):"—"}</td><td>${fd(c.t1)}</td><td>${D(c.dep,0)}</td>
+     <td class="up">${D(c.comis)}</td>
+     <td class="${c.res>=0?"up":"dn"}">${S(c.res)}</td></tr>`).join("")}
+   </tbody></table></div>
+   <p class="bs" style="margin-top:14px">Para apuntar en el diario de una pool cerrada, vuelve a
+    abrirla en tu app y usa la tarjeta de arriba, o anota lo que quieras en cualquiera de las
+    abiertas: el diario es tuyo y se guarda en este navegador.</p></div>`:""}`;
+
+ $("sello").textContent = `leído el ${new Date().toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`;
+}
+
+/* ---------- avisos ---------- */
+function recado(txt, clase){
+ $("recado").innerHTML = txt ? `<div class="aviso ${clase||"ok"}">${txt}</div>` : "";
+}
+
+/* ---------- el botón principal ---------- */
+async function mirar(){
+ const crudo = $("dirs").value.split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean);
+ if(!crudo.length){ recado("Pega al menos una dirección para poder mirar.","mal"); return; }
+ const evm = crudo.filter(esEVM), sol = crudo.filter(d=>!esEVM(d) && esSolana(d));
+ const raras = crudo.filter(d=>!esEVM(d) && !esSolana(d));
+
+ $("ver").disabled = true;
+ recado(`<span class="cargando"></span> Preguntando a la blockchain…`);
+ try{ localStorage.setItem(LLAVE_DIRS, crudo.join("\n")); }catch(e){}
+
+ const pos = [], fallos = [];
+ if(raras.length) fallos.push(`No reconozco esto como una dirección: ${raras.map(esc).join(", ")}`);
+
+ for(const d of evm){
+  try{
+   const todas = await pedirKrystal(d, "all");
+   todas.forEach(p=>pos.push(normalizar(p,d)));
+  }catch(e){ fallos.push(`No pude leer ${d.slice(0,10)}…: ${e.message}`); }
+ }
+ for(const d of sol){
+  const r = await pedirSolana(d);
+  if(r.motivo==="sin-proxy"){
+   fallos.push("Las pools de Solana todavía no se pueden leer aquí. Estamos montándolo: de momento la herramienta lee MetaMask y las demás billeteras de EVM.");
+  } else if(r.motivo){
+   fallos.push(`No pude leer la billetera de Solana: ${r.motivo}`);
+  } else r.posiciones.forEach(p=>pos.push(p));
+ }
+
+ $("ver").disabled = false;
+ recado("");
+ pintar(pos, fallos);
+}
+
+/* ---------- guardar y recuperar el diario ---------- */
+function bajarDiario(){
+ const d = leerDiario();
+ if(!Object.keys(d).length){ recado("Tu diario está vacío: todavía no has apuntado nada.","mal"); return; }
+ const a = document.createElement("a");
+ a.href = URL.createObjectURL(new Blob([JSON.stringify({diario:d, guardado:new Date().toISOString()},null,1)],
+          {type:"application/json"}));
+ a.download = `mi-diario-de-pools-${new Date().toISOString().slice(0,10)}.json`;
+ a.click(); URL.revokeObjectURL(a.href);
+ recado("Diario guardado. Ese archivo lo puedes llevar a otro ordenador y recuperarlo aquí.","ok");
+}
+function subirDiario(fichero){
+ const lector = new FileReader();
+ lector.onload = () => {
+  try{
+   const j = JSON.parse(lector.result);
+   const nuevo = j.diario || j;
+   if(typeof nuevo!=="object") throw new Error("el archivo no tiene la forma esperada");
+   const actual = leerDiario();
+   let n=0;
+   for(const k in nuevo){ if(!actual[k] || (nuevo[k].cuando||0)>(actual[k].cuando||0)){ actual[k]=nuevo[k]; n++; } }
+   localStorage.setItem(LLAVE_DIARIO, JSON.stringify(actual));
+   recado(`Recuperadas ${n} notas. Vuelve a pulsar "Ver mis pools" para verlas.`,"ok");
+  }catch(e){ recado("Ese archivo no parece un diario guardado por esta herramienta.","mal"); }
+ };
+ lector.readAsText(fichero);
+}
+
+/* ---------- enganches ---------- */
+$("ver").addEventListener("click", ()=>mirar().catch(e=>{
+ $("ver").disabled=false; recado("Algo falló: "+e.message,"mal");
+}));
+$("limpiar").addEventListener("click", ()=>{
+ $("dirs").value=""; $("salida").innerHTML=""; recado("");
+ try{ localStorage.removeItem(LLAVE_DIRS); }catch(e){}
+ $("sello").textContent="pega tu dirección para empezar";
+});
+$("bajar").addEventListener("click", bajarDiario);
+$("subir").addEventListener("click", ()=>$("fich").click());
+$("fich").addEventListener("change", ev=>{ if(ev.target.files[0]) subirDiario(ev.target.files[0]); });
+
+/* el diario, con delegación para que funcione en todo lo que se repinte */
+raiz.addEventListener("click", ev=>{
+ const b = ev.target.closest(".editar"); if(!b) return;
+ const caja = b.closest(".dia"); const id = caja.dataset.dia;
+ const actual = (leerDiario()[id]||{}).texto || "";
+ caja.innerHTML = `<textarea class="diaT" placeholder="Por qué abrí esta pool, qué espero de ella, qué haré si se sale de rango, qué aprendí al cerrarla…">${esc(actual)}</textarea>
+  <div class="diaF"><button class="btn guardar" type="button">Guardar</button>
+   <button class="btn btn2 cancelar" type="button">Dejarlo</button></div>`;
+ caja.querySelector("textarea").focus();
+});
+raiz.addEventListener("click", ev=>{
+ const g = ev.target.closest(".guardar"), c = ev.target.closest(".cancelar");
+ if(!g && !c) return;
+ const caja = (g||c).closest(".dia"); const id = caja.dataset.dia;
+ if(g) guardarNota(id, caja.querySelector("textarea").value);
+ caja.outerHTML = diario(id);
+});
+
+$("pie").innerHTML = `Esta herramienta solo lee información pública de la blockchain a partir de tu
+ dirección. <b>Nunca te pedirá la frase de recuperación ni la clave privada</b>, y no conecta tu
+ billetera: si alguna web te pide eso para enseñarte tus pools, desconfía. Tus notas del diario se
+ guardan únicamente en este navegador, no se envían a ningún sitio; si borras los datos del navegador
+ las pierdes, así que guárdalas de vez en cuando con el botón. Las cuentas no descuentan el gas ni el
+ coste de los intercambios. Las pools de liquidez concentrada tienen riesgos que el HOLD no tiene.
+ Esto es material didáctico, no asesoramiento financiero.`;
+
+try{ const g=localStorage.getItem(LLAVE_DIRS); if(g) $("dirs").value=g; }catch(e){}
+
+
+/* Si va dentro de un iframe, le decimos al padre cuánto medimos */
+if(window.parent !== window){
+ let ultimo=0;
+ const manda=()=>{
+  const a=Math.ceil(anf.getBoundingClientRect().height)+2;
+  if(a>200 && Math.abs(a-ultimo)>8){ ultimo=a; parent.postMessage({pools:"alto",alto:a},"*"); }
+ };
+ manda();
+ new ResizeObserver(manda).observe(anf);
+ setInterval(manda,1500);
+}
+})();
+</script>
+</body></html>
