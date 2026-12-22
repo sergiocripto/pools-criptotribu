@@ -301,11 +301,23 @@ function tarjeta(p){
  </div>`;
 }
 
+/* El capital NO se suma entre ciclos: al cerrar una pool y abrir otra es el
+   mismo dinero. Lo que cuenta es cuánto llegó a estar dentro a la vez. */
+function picoDe(lista){
+ const ev=[];
+ for(const p of lista){ if(!p.dep) continue;
+  ev.push([p.t0||0, p.dep]); ev.push([p.t1 || Date.now()/1000, -p.dep]); }
+ ev.sort((a,b)=>a[0]-b[0]);
+ let cur=0, mx=0;
+ for(const [,d] of ev){ cur+=d; if(cur>mx) mx=cur; }
+ return mx;
+}
+
 function pintar(todo, fallos){
  const restos = todo.filter(p=>p.dep<MINIMO && p.comis<1 && p.valor<MINIMO);
  const pos = todo.filter(p=>!restos.includes(p));
  window.__pos = pos;
- const dep=sum(pos,p=>p.dep), com=sum(pos,p=>p.comis), res=sum(pos,p=>p.res);
+ const dep=picoDe(pos), com=sum(pos,p=>p.comis), res=sum(pos,p=>p.res);
  const conH = pos.filter(p=>p.hodl!=null);
  const vh = conH.length? sum(conH,p=>p.hodl) : null;
  const precio = res-com;
@@ -327,7 +339,7 @@ function pintar(todo, fallos){
    <div><p class="rot">Lo que hizo el precio</p><div class="n ${precio>=0?"up":"dn"}">${S(precio)}</div>
     <p class="d">Cuánto se movió el valor de tus fichas mientras estaban dentro.</p></div>
    <div><p class="rot">Resultado</p><div class="n ${res>=0?"up":"dn"}">${S(res)}</div>
-    <p class="d">Comisiones más lo que hizo el precio${dep>0?`. Un <b>${n2(res/dep*100,1)} %</b> sobre los ${D(dep,0)} que metiste`:""}.</p></div>
+    <p class="d">Comisiones más lo que hizo el precio${dep>0?`. Un <b>${n2(res/dep*100,1)} %</b> sobre los ${D(dep,0)} que llegaste a tener dentro a la vez`:""}.</p></div>
    <div><p class="rot">Frente a no hacer nada</p>
     <div class="n ${vh==null?"":(vh>=0?"up":"dn")}">${vh==null?"—":S(vh,0)}</div>
     <p class="d">${vh==null?"No hay datos para compararlo."
@@ -342,13 +354,14 @@ function pintar(todo, fallos){
   ${porTramo.map(({t,lista})=>{
    if(!lista.length) return "";
    const ab=lista.filter(p=>p.abierta), ce=lista.filter(p=>!p.abierta);
-   const c=sum(lista,p=>p.comis), rr=sum(lista,p=>p.res), dd=sum(lista,p=>p.dep);
+   const c=sum(lista,p=>p.comis), rr=sum(lista,p=>p.res), dd=picoDe(lista);
    return `<div class="tramo r-${t.id}">
     <div class="trh"><i></i><b>${t.nom}</b><s>${t.resumen}</s>
      <span class="trc">${lista.length} ${lista.length===1?"pool":"pools"}</span></div>
     <p class="trx">${t.txt}</p>
     <div class="trn">
-     <div><span class="k">Metiste</span><span class="v go">${D(dd,0)}</span></div>
+     <div><span class="k">Dinero a la vez</span><span class="v go">${D(dd,0)}</span>
+      <span class="bs">lo máximo que llegaste a tener dentro</span></div>
      <div><span class="k">Comisiones</span><span class="v up">${D(c)}</span></div>
      <div><span class="k">Resultado</span><span class="v ${rr>=0?"up":"dn"}">${S(rr,0)}</span></div>
      <div><span class="k">Abiertas</span><span class="v">${ab.length} de ${lista.length}</span></div>
