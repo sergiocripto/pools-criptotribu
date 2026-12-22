@@ -5,7 +5,11 @@ name: Descubrir las pools de Solana
 # la página se entera sola.
 on:
   schedule:
-    - cron: "17 * * * *"
+    # Dos veces por hora. El reloj de GitHub se retrasa y a veces se salta
+    # una cita, así que es mejor pedirle dos que una.
+    - cron: "13,43 * * * *"
+  push:
+    branches: [main]        # y en cada cambio de la página
   workflow_dispatch:        # y a mano desde la pestaña Actions
 
 permissions:
