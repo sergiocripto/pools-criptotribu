@@ -288,8 +288,7 @@ raiz.innerHTML="<style>"+CSS_APP+CSS_RIESGO+"</style>"+MK_APP;
 /* Dos llaves: la de Criptotribu abre todo, la de Impacto Pasivo abre el
    resumen y deja el detalle pool a pool detrás de una invitación. */
 const CLAVES = {
- "102a36091a8b673ee40fd90f944fd55a0d5954510d7293acdfaa2e8bad2dea42":"full",    // Criptotribu2027
- "e02352ed7dc8077cfd8b2a688064ad0098d35d04da18ccebc53589b060ca38e0":"resumen",                                                      // ImpactoPasivo2027
+ "102a36091a8b673ee40fd90f944fd55a0d5954510d7293acdfaa2e8bad2dea42":"full",   // Criptotribu2027
 };
 const LLAVE = "pools-criptotribu-ok";
 let MODO = "full";
@@ -306,7 +305,7 @@ async function puerta(){
  p.innerHTML=`<form>
    <div class="gota">💧</div>
    <h2>Pools de liquidez</h2>
-   <p>Esta página es para los alumnos de Sergio Cripto. Mete tu contraseña para verla.</p>
+   <p>Esta página es para los alumnos de Sergio Cripto. Mete la contraseña para verla.</p>
    <input type="password" placeholder="Contraseña" autocomplete="current-password" autofocus>
    <button type="submit">Entrar</button>
    <span class="err"></span>
@@ -423,7 +422,6 @@ function picoDe(cs){
 
 /* Lo que queda fuera de los números, dicho en la propia página. */
 function perimetro(){
- if(MODO!=="full"){ $("perim").innerHTML=""; return; }
  const fuera = CFG.ciclos.filter(c=>!deVerdad(c));
  const ab = fuera.filter(c=>c.abierta);
  const baba = fuera.find(c=>c.pool==="BABA/USDC");
@@ -500,28 +498,6 @@ function capitalDeVerdad(){
 }
 
 function tablaLineas(){
- if(MODO!=="full"){
-  $("linsub").textContent="";
-  $("linnota").innerHTML="";
-  $("tlin").innerHTML=`<div class="salto">
-   <p class="rot">Lo que no se ve desde aquí</p>
-   <h3>Cada pool, una por una, con todo lo que ha pasado</h3>
-   <p class="st">Arriba tienes el resultado del año y cómo funciona cada tipo de pool. Lo que queda
-    debajo, en la versión de <b>Criptotribu</b>, es el trabajo en crudo:</p>
-   <ul class="sl">
-    <li><b>Mis posiciones abiertas ahora mismo</b>, leídas de la cadena: en qué rango están, si se
-     han salido por arriba o por abajo, cuánto llevan sin cobrar.</li>
-    <li><b>La historia de cada pool desde febrero</b>: con cuánto entré, con cuánto salí, cuántas
-     veces la he rehecho con el mismo dinero y qué dejó cada ciclo.</li>
-    <li><b>Qué habría pasado haciendo HOLD</b> en cada una, y qué aprendí de cada acierto y de cada
-     error.</li>
-   </ul>
-   <p class="st">Ahí es donde se ve <b>cómo se opera</b>, no solo el resultado. Es lo que hacemos
-    dentro de la Criptotribu, en directo y según va pasando.</p>
-   <a class="sb2" href="https://academia.sergiocripto.com" target="_top" rel="noopener">Quiero entrar en la Criptotribu →</a>
-  </div>`;
-  return;
- }
  const eti={bajo:"Bajo riesgo",medio:"Riesgo medio",alto:"Alto riesgo"};
  const L=lineas();
  $("linsub").innerHTML=`${L.length} cadenas de capital · ${C.length} ciclos · ${D(sum(L,e=>e.fees),0)} en comisiones`;
@@ -836,7 +812,7 @@ function abiertas(){
      <div><span class="k">Frente a HOLD</span><span class="v ${vh>=0?"up":"dn"}">${S(vh)}</span></div>
     </div>`:`<p class="vacio">Ahora mismo no tengo ninguna pool de este tipo abierta.</p>`}
    </div>
-   ${(g.length && MODO==="full")?`<div class="rej">${g.map(tarjeta).join("")}</div>`:""}
+   ${g.length?`<div class="rej">${g.map(tarjeta).join("")}</div>`:""}
   </div>`;
  }).join("");
 }
@@ -871,12 +847,6 @@ const pintaSegura = f => { try{ f(); }catch(e){
 const ABIERTA = puerta().then(()=>{
  pintaSegura(()=>{
   hero(); abiertas(); perimetro(); tablaLineas();
-  if(MODO!=="full"){
-   const s=raiz.querySelector(".sep");
-   if(s) s.innerHTML='<span>Hasta aquí llega esta versión</span>';
-   const t=raiz.querySelector("#tlin").closest(".pan");
-   if(t) t.querySelector(".pcab").style.display="none";
-  }
  });
  $("sello").innerHTML=`<i></i>Foto del ${CFG.generado}`;
  avisarAlto();
@@ -1040,19 +1010,37 @@ const CARTERAS_EVM = [
 /* Las de Solana, por dirección ya resuelta: así vale cualquier RPC gratuito,
    sin necesidad de uno indexado. `dep` y `prov` son lo que metiste, que la
    cadena no guarda; donde no consta se deja en null y no se inventa un ROI. */
-const POS_SOLANA = [
- {tipo:"orca", par:"SOL/USDC",   cartera:"Phantom", proto:"Orca",    red:"solana",
+/* El robot de GitHub mira la cadena cada hora y escribe posiciones.json con
+   lo que tiene la billetera. Esta lista es solo el respaldo por si ese archivo
+   no se puede leer: para añadir una pool nueva no hay que tocar nada. */
+let POS_SOLANA = [
+ {tipo:"orca", par:"SOL/USDC",   cartera:"Phantom", proto:"Orca", red:"solana",
   pos:"3bRQMWjGGKHC9vPe8HEcEXdxrmJ9SYjHqYeEztxUeR98"},
- {tipo:"orca", par:"cbBTC/USDC", cartera:"Phantom", proto:"Orca",    red:"solana",
+ {tipo:"orca", par:"cbBTC/USDC", cartera:"Phantom", proto:"Orca", red:"solana",
   pos:"HZV4s2EX9GzgFVT39bUjTEKSQp1X1KPAGeUHz3j8PyRw"},
- {tipo:"orca", par:"AMZNx/USDC", cartera:"Phantom", proto:"Orca",    red:"solana",
+ {tipo:"orca", par:"AMZNx/USDC", cartera:"Phantom", proto:"Orca", red:"solana",
   pos:"3jJRqtuKRD8CSVWkenEggfhrvadmboVTN16ni4VgvgnM"},
- {tipo:"raydium", par:"TSLAx/USDC", cartera:"Phantom", proto:"Raydium", red:"solana",
-  pos:"CATvHaUtjvfseajygCPSJrdCssCsr1kWYe8GsHu6BEoy", t0:1774893358,
-  prov:[{s:"TSLAx",q:0.0225},{s:"USDC",q:12.10371}]},
- {tipo:"meteora", par:"MET/USDC", cartera:"Phantom", proto:"Meteora", red:"solana",
-  pos:"35weQqaoxsZ1hST9MowwNLF9U7p7q6vXNYBaZ8oK26V1", t0:1761225149},
 ];
+
+/* Las fichas que metí en cada pool, que la cadena no guarda y el robot no
+   puede saber. Lo que no esté aquí sale como "no consta lo que metí". */
+const APORTES = {
+ "TSLAx/USDC":{t0:1774893358, prov:[{s:"TSLAx",q:0.0225},{s:"USDC",q:12.10371}]},
+ "MET/USDC":  {t0:1761225149},
+};
+
+async function listaDeSolana(){
+ try{
+  const r = await fetch("posiciones.json?t="+Math.floor(Date.now()/60000));
+  if(!r.ok) throw new Error("posiciones.json "+r.status);
+  const j = await r.json();
+  if(Array.isArray(j.posiciones) && j.posiciones.length){
+   POS_SOLANA = j.posiciones.map(p=>({...p, ...(APORTES[p.par]||{})}));
+   window.__descubierto = j.generado;
+  }
+ }catch(e){ console.warn("uso la lista de respaldo:", e.message); }
+ return POS_SOLANA;
+}
 
 const Q64B = 2n ** 64n;
 const sim3 = {
@@ -1107,6 +1095,7 @@ function leerMeteora(b, w){
 }
 
 async function leerSolana(){
+ await listaDeSolana();
  const url = CLAVE_HELIUS || RPC_SOLANA;
  const rpc = async (m,p) => {
    const x = await fetch(url,{method:"POST",headers:{"content-type":"application/json"},
