@@ -3,23 +3,34 @@
   src="https://sergiocripto.github.io/pools-criptotribu/"
   title="Pools de liquidez · Criptotribu"
   id="pools-sergiocripto"
+  class="no-lazy skip-lazy"
+  data-no-lazy="1"
+  data-skip-lazy="1"
   style="display:block;width:100%;height:4800px;border:0;overflow:hidden"
-  scrolling="no"
-  loading="lazy"></iframe>
+  scrolling="no"></iframe>
 </div>
 
-<script>
+<script data-no-optimize="1" data-no-defer="1" data-cfasync="false">
 (function(){
-  var marco = document.getElementById('pools-sergiocripto');
-  if (!marco) return;
-  window.addEventListener('message', function(ev){
-    if (ev.origin !== 'https://sergiocripto.github.io') return;
-    var d = ev.data;
-    if (!d || d.pools !== 'alto' || !d.alto) return;
-    var alto = Math.max(900, Math.min(40000, parseInt(d.alto, 10) || 0));
-    if (Math.abs(parseInt(marco.style.height, 10) - alto) > 8) {
-      marco.style.height = alto + 'px';
-    }
-  }, false);
+  function arranca(){
+    var marco = document.getElementById('pools-sergiocripto');
+    if (!marco) return;
+    // Si algún plugin de caché le ha quitado el src, se lo devolvemos
+    var real = marco.getAttribute('data-lazy-src') || marco.getAttribute('data-src');
+    if (real && (!marco.src || marco.src === 'about:blank')) marco.src = real;
+
+    window.addEventListener('message', function(ev){
+      if (ev.origin !== 'https://sergiocripto.github.io') return;
+      var d = ev.data;
+      if (!d || d.pools !== 'alto' || !d.alto) return;
+      var alto = Math.max(900, Math.min(40000, parseInt(d.alto, 10) || 0));
+      if (Math.abs(parseInt(marco.style.height, 10) - alto) > 8) {
+        marco.style.height = alto + 'px';
+      }
+    }, false);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', arranca);
+  } else { arranca(); }
 })();
 </script>
