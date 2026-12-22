@@ -169,7 +169,12 @@ function tarjeta(d){
  </div>`;
 }
 
-function pintar(pos, fallos){
+const MINIMO = 10;            // por debajo de esto es un resto, no una pool
+const TOPE_TABLA = 40;        // cuántas cerradas enseñamos de entrada
+
+function pintar(todo, fallos){
+ const restos = todo.filter(p=>p.dep<MINIMO && p.comis<1 && p.valor<MINIMO);
+ const pos = todo.filter(p=>!restos.includes(p));
  const abiertas = pos.filter(p=>p.abierta).sort((a,b)=>b.t0-a.t0);
  const cerradas = pos.filter(p=>!p.abierta).sort((a,b)=>b.t1-a.t1);
  const dep=sum(pos,p=>p.dep), com=sum(pos,p=>p.comis), res=sum(pos,p=>p.res);
@@ -200,6 +205,9 @@ function pintar(pos, fallos){
   </div>
 
   ${fallos.length?`<div class="aviso mal" style="margin-top:13px">${fallos.map(esc).join("<br>")}</div>`:""}
+  ${restos.length?`<div class="aviso ok" style="margin-top:13px">Dejo fuera <b>${restos.length}</b>
+   posiciones de menos de ${MINIMO} $, que son restos de pruebas y solo distorsionan los
+   porcentajes. Si quieres verlas, están en tu app de siempre.</div>`:""}
 
   <div class="pan"><div class="pcab"><p class="rot">Las que tienes abiertas</p>
    <span class="rot">${abiertas.length} · ${D(sum(abiertas,p=>p.valor),0)} dentro</span></div>
@@ -210,15 +218,19 @@ function pintar(pos, fallos){
    <span class="rot">${cerradas.length} · ${S(sum(cerradas,p=>p.res))}</span></div>
    <div class="sc"><table><thead><tr><th>Pool</th><th>Dónde</th><th>Abrí</th><th>Cerré</th>
     <th>Metí</th><th>Comisiones</th><th>Resultado</th></tr></thead><tbody>
-    ${cerradas.map(c=>`<tr><td class="par">${esc(c.par)}</td><td>${esc(c.proto)}</td>
+    ${cerradas.slice(0,TOPE_TABLA).map(c=>`<tr><td class="par">${esc(c.par)}</td><td>${esc(c.proto)}</td>
      <td>${c.t0?fd(c.t0):"—"}</td><td>${fd(c.t1)}</td><td>${D(c.dep,0)}</td>
      <td class="up">${D(c.comis)}</td>
      <td class="${c.res>=0?"up":"dn"}">${S(c.res)}</td></tr>`).join("")}
    </tbody></table></div>
+   ${cerradas.length>TOPE_TABLA?`<p class="bs" style="margin-top:12px">Se ven las
+    <b>${TOPE_TABLA}</b> más recientes de <b>${cerradas.length}</b>.
+    <button class="btn btn2 todas" type="button" style="margin-left:8px">Ver todas</button></p>`:""}
    <p class="bs" style="margin-top:14px">Para apuntar en el diario de una pool cerrada, vuelve a
     abrirla en tu app y usa la tarjeta de arriba, o anota lo que quieras en cualquiera de las
     abiertas: el diario es tuyo y se guarda en este navegador.</p></div>`:""}`;
 
+ window.__cerradas = cerradas;
  $("sello").textContent = `leído el ${new Date().toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`;
 }
 
@@ -301,6 +313,16 @@ $("limpiar").addEventListener("click", ()=>{
 $("bajar").addEventListener("click", bajarDiario);
 $("subir").addEventListener("click", ()=>$("fich").click());
 $("fich").addEventListener("change", ev=>{ if(ev.target.files[0]) subirDiario(ev.target.files[0]); });
+
+raiz.addEventListener("click", ev=>{
+ if(!ev.target.closest(".todas")) return;
+ const t = raiz.querySelector("tbody"); if(!t || !window.__cerradas) return;
+ t.innerHTML = window.__cerradas.map(c=>`<tr><td class="par">${esc(c.par)}</td><td>${esc(c.proto)}</td>
+  <td>${c.t0?fd(c.t0):"—"}</td><td>${fd(c.t1)}</td><td>${D(c.dep,0)}</td>
+  <td class="up">${D(c.comis)}</td>
+  <td class="${c.res>=0?"up":"dn"}">${S(c.res)}</td></tr>`).join("");
+ ev.target.closest("p").innerHTML = `Las <b>${window.__cerradas.length}</b>, de la más reciente a la más antigua.`;
+});
 
 /* el diario, con delegación para que funcione en todo lo que se repinte */
 raiz.addEventListener("click", ev=>{
